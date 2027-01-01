@@ -102,6 +102,7 @@
         "layerId": { "type": "string" },
         "font": { "type": "string", "description": "Built-in font: Sans, Serif or Mono. Used when fonts is absent or its files are missing." },
         "fill": { "type": "integer", "description": "Optional background of a link, file or recording card, as an ARGB integer. Absent means white." },
+        "styles": { "type": "string", "description": "Optional styles of parts of the text: its length, then ranges, as 11;2-6:1. The number of a range adds up bold 1, italic 2, underline 4, crossed out 8, heading 16, title 32 and code 64. Ignored when the length is not that of the text." },
         "fonts": {
           "type": "array",
           "description": "Optional font files that draw this text, primary face first, then fallbacks for characters it lacks. Readers that ignore it draw font.",

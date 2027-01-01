@@ -88,11 +88,12 @@ internal object InkSpelling {
         val row = text.text.take(start).count { it == '\n' }
         val rowStart = text.text.lastIndexOf('\n', start - 1) + 1
         val line = text.text.lines()[row]
+        fun wide(until: Int) = StyledWords.width(text, rowStart, rowStart + until, paint)
         val from = start - rowStart; val to = (from + length).coerceAtMost(line.length)
-        val left = text.x * 1200f - when (text.alignment) { "Center" -> paint.measureText(line) / 2f; "End" -> paint.measureText(line); else -> 0f }
+        val left = text.x * 1200f - when (text.alignment) { "Center" -> wide(line.length) / 2f; "End" -> wide(line.length); else -> 0f }
         val baseline = text.y * 1200f * shape + row * paint.fontSpacing * text.lineSpacing.coerceIn(.6f, 2.5f)
-        return RectF((left + paint.measureText(line, 0, from)) / 1200f, (baseline + paint.ascent()) / (1200f * shape),
-            (left + paint.measureText(line, 0, to)) / 1200f, (baseline + paint.descent() * .6f) / (1200f * shape))
+        return RectF((left + wide(from)) / 1200f, (baseline + paint.ascent()) / (1200f * shape),
+            (left + wide(to)) / 1200f, (baseline + paint.descent() * .6f) / (1200f * shape))
     }
 
     /**
@@ -103,7 +104,8 @@ internal object InkSpelling {
     fun replace(context: Context, page: NotebookPage, found: FoundWord, suggestion: String, others: List<FoundWord>, infinite: Boolean, shape: Float): Triple<NotebookPage, Set<String>, List<FoundWord>> {
         val typed = found.typed
         if (typed != null) {
-            val changed = typed.copy(text = SpellingText.replace(typed.text, found.start, found.word.length, suggestion))
+            val words = SpellingText.replace(typed.text, found.start, found.word.length, suggestion)
+            val changed = typed.copy(text = words, styles = TextStyles.adjusted(typed.styles, typed.text, words))
             val shift = suggestion.length - found.word.length
             val moved = others.map { other ->
                 if (other.typed != typed) other else (if (other.start > found.start) other.start + shift else other.start).let { FoundWord(other.word, other.suggestions, typedBox(changed, it, other.word.length, shape), typed = changed, start = it) }

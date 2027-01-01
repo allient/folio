@@ -63,3 +63,11 @@ Strokes are not otherwise linked to the table: a stroke written outside it and l
 The arrow in a note's corner folds it to a slim strip with its first words (a small scribble when it was written by hand), and what is written or placed on it goes with it. A tap on the strip, with pen or finger, opens it again as it was. **Fold** is also in the bar of a selected note.
 
 Stored as `folded` in the note's block, written only while it is folded: the open size and the id of a hidden layer that holds what was on it. Versions that do not know it show a small note and a hidden layer, and lose nothing. The iPad app shows the strip as a small note and cannot open it yet.
+
+## Pasted text keeps its look
+
+Text pasted into a text box or a typed sticky note keeps its bold, italics, underline, crossed-out words, headings and lists. Markdown is turned into the same: `**bold**`, `*italics*`, `~~crossed out~~`, `` `code` ``, `# headings`, `-` and `1.` lists, `- [ ]` tasks, `>` quotes and links. Marks that are not Markdown, as in `2 * 3 * 4` or `snake_case`, stay as they are. Colours, sizes and fonts of the source are not taken over, and pictures are left out.
+
+In a text box, **Bold**, **Italic** and **Underline** change only the selected words when some are selected, and the whole box otherwise.
+
+Stored as `styles` beside `text`, written only when set: the length of the text, then ranges with a number that adds up bold 1, italic 2, underline 4, crossed out 8, heading 16, title 32 and code 64 (`11;2-6:1`). Versions that do not know it show the plain words.

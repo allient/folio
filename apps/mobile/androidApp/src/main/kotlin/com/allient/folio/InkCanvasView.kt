@@ -2138,7 +2138,8 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
             typeface = InkTextTypefaces.typeface(text)
         }
         val lines = text.text.lines()
-        val textWidth = lines.maxOfOrNull { paint.measureText(it) } ?: 0f
+        var at = 0
+        val textWidth = if (text.runs.isEmpty()) lines.maxOfOrNull { paint.measureText(it) } ?: 0f else lines.maxOf { line -> StyledWords.width(text, at, at + line.length, paint).also { at += line.length + 1 } }
         val anchor = text.x * width
         val left = when (text.alignment) { "Center" -> anchor - textWidth / 2f; "End" -> anchor - textWidth; else -> anchor }
         val right = left + textWidth

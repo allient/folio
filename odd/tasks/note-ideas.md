@@ -15,10 +15,10 @@ Tests: `:androidApp:connected` classes one at a time on emulator-5554 (upright),
 ## Tasks
 - [x] T1 S1 search marks (inline)
 - [x] T7 S7 tools at the top, combined (inline; next after T1)
-- [ ] T2 S2 fold sticky notes (inline)
-- [ ] T3 S3 two ways to add a note (inline)
-- [ ] T4 S4 straighten (inline)
-- [ ] T5 S5 formatted paste (inline)
+- [x] T2 S2 fold sticky notes (inline)
+- [x] T3 S3 two ways to add a note (inline)
+- [x] T4 S4 straighten (inline)
+- [x] T5 S5 formatted paste (inline)
 - [ ] T6 S6 videos and GIFs (inline)
 
 ## Log

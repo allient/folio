@@ -1771,9 +1771,9 @@ internal fun NotebookEditor(
                             val strokeIds = page.strokes.filter { s -> s.points.isNotEmpty() && inside((s.points.minOf { it.x } + s.points.maxOf { it.x }) / 2f, (s.points.minOf { it.y } + s.points.maxOf { it.y }) / 2f) }.map { it.id }.toSet()
                             val objectIds = (page.texts.filter { it.kind == "plain" && inside(it.x, it.y) }.map { it.id } + page.images.filter { inside(it.x + it.width / 2f, it.y + it.height / 2f) }.map { it.id }).toSet()
                             moveNoteToPage(page, block.id, direction, strokeIds, objectIds)
-                        }) { id, text ->
+                        }) { id, text, styles ->
                         // The text is kept when the panel closes (the latest page, so style changes made meanwhile stay).
-                        if (page.blocks.any { it.id == id && it.text != text }) applyPage(page.copy(blocks = page.blocks.map { if (it.id == id) it.copy(text = text) else it }))
+                        if (page.blocks.any { it.id == id && (it.text != text || it.styles != styles) }) applyPage(page.copy(blocks = page.blocks.map { if (it.id == id) it.copy(text = text, styles = styles) else it }))
                     }
                 }
                 "table" -> page.blocks.firstOrNull { it.id == selectedBlockId }?.let { block ->
@@ -1927,7 +1927,11 @@ internal fun NotebookEditor(
                     // Kept with its selection so a symbol goes in at the caret; follows the draft when it changes elsewhere.
                     var field by remember(dialog) { mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(draft, androidx.compose.ui.text.TextRange(draft.length))) }
                     if (field.text != draft) field = androidx.compose.ui.text.input.TextFieldValue(draft, androidx.compose.ui.text.TextRange(draft.length))
-                    OutlinedTextField(field, { field = it; draft = it.text }, modifier = Modifier.fillMaxWidth().testTag("text-field-$dialog"), label = { Text(when(dialog) { "edit text" -> stringResource(R.string.editor_field_text); "rename" -> stringResource(R.string.editor_field_notebook_name); else -> stringResource(R.string.editor_field_outline) }) }, singleLine = dialog != "edit text")
+                    var styles by remember(dialog) { mutableStateOf(if (dialog == "edit text") editingText?.styles.orEmpty() else "") }
+                    WithStyledPaste { paste -> OutlinedTextField(field, { now ->
+                        if (dialog == "edit text") paste.read(field, now, styles).let { (read, worn) -> field = read; styles = worn } else field = now
+                        draft = field.text
+                    }, visualTransformation = StyledField(styles), modifier = Modifier.fillMaxWidth().testTag("text-field-$dialog"), label = { Text(when(dialog) { "edit text" -> stringResource(R.string.editor_field_text); "rename" -> stringResource(R.string.editor_field_notebook_name); else -> stringResource(R.string.editor_field_outline) }) }, singleLine = dialog != "edit text", maxLines = if (dialog == "edit text") 10 else 1) }
                     if (dialog == "edit text") {
                         val baseText = editingText
                         var size by remember(baseText?.id) { mutableFloatStateOf(baseText?.size?.takeIf { it.isFinite() } ?: 22f) }
@@ -1946,9 +1950,13 @@ internal fun NotebookEditor(
                         val documentFiles = remember(baseText?.id) { FontChoice.of(baseText?.font ?: "Sans", baseText?.fontFiles.orEmpty()).files }
                         FontSelector(chosenFont, { choice -> font = choice.builtIn; fontFiles = choice.storedFiles(context) }, documentFiles, sample = draft)
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            FilterChip(selected = bold, onClick = { bold = !bold }, label = { Text(stringResource(R.string.editor_bold), fontWeight = FontWeight.Bold) })
-                            FilterChip(selected = italic, onClick = { italic = !italic }, label = { Text(stringResource(R.string.editor_italic), fontStyle = androidx.compose.ui.text.font.FontStyle.Italic) })
-                            FilterChip(selected = underline, onClick = { underline = !underline }, label = { Text(stringResource(R.string.editor_underline), textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline) })
+                            // With words selected, only they change.
+                            val chosen = field.selection.takeIf { !it.collapsed }
+                            fun worn(flag: Int) = chosen?.let { range -> TextStyles.flags(styles, draft).let { all -> (range.min until range.max).all { all[it] and flag != 0 } } } == true
+                            fun wear(flag: Int) = chosen?.also { styles = TextStyles.toggled(styles, draft, it.min, it.max, flag) } != null
+                            FilterChip(selected = bold || worn(TextStyles.BOLD), onClick = { if (bold || !wear(TextStyles.BOLD)) bold = !bold }, label = { Text(stringResource(R.string.editor_bold), fontWeight = FontWeight.Bold) })
+                            FilterChip(selected = italic || worn(TextStyles.ITALIC), onClick = { if (italic || !wear(TextStyles.ITALIC)) italic = !italic }, label = { Text(stringResource(R.string.editor_italic), fontStyle = androidx.compose.ui.text.font.FontStyle.Italic) })
+                            FilterChip(selected = underline || worn(TextStyles.UNDERLINE), onClick = { if (underline || !wear(TextStyles.UNDERLINE)) underline = !underline }, label = { Text(stringResource(R.string.editor_underline), textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline) })
                         }
                         var showSymbols by rememberSaveable { mutableStateOf(false) }
                         OutlinedButton(onClick = { showSymbols = !showSymbols }, modifier = Modifier.fillMaxWidth().testTag("text-symbols"), shape = RoundedCornerShape(12.dp)) {
@@ -1956,7 +1964,7 @@ internal fun NotebookEditor(
                         }
                         if (showSymbols) SymbolPicker({ symbol ->
                             val (text, caret) = ClinicalSymbols.insert(field.text, field.selection.start, field.selection.end, symbol)
-                            field = androidx.compose.ui.text.input.TextFieldValue(text, androidx.compose.ui.text.TextRange(caret)); draft = text
+                            field = androidx.compose.ui.text.input.TextFieldValue(text, androidx.compose.ui.text.TextRange(caret)); styles = TextStyles.adjusted(styles, draft, text); draft = text
                         }, Modifier.fillMaxWidth())
                         // New text starts here; the default colour turns light only on bare dark paper.
                         val newTextY = (.15f + page.texts.size * .07f).coerceAtMost(.85f)
@@ -1964,7 +1972,7 @@ internal fun NotebookEditor(
                         val onBarePaper = page.barePaperAt(baseText?.x ?: .16f, (baseText?.y ?: newTextY) - .005f, textAspect)
                         val shownColor = if (baseText == null) page.inkAt(.16f, newTextY - .005f, textAspect, textColor) else textColor
                         // The words as they will look on the page: face, style and colour.
-                        if (draft.isNotBlank()) Text(draft, Modifier.fillMaxWidth().background(if (onBarePaper) Color(PagePaper.argb(page.paperColor)) else FolioColors.Page, RoundedCornerShape(12.dp)).padding(12.dp),
+                        if (draft.isNotBlank()) Text(StyledWords.annotated(StyledText(draft, styles)), Modifier.fillMaxWidth().background(if (onBarePaper) Color(PagePaper.argb(page.paperColor)) else FolioColors.Page, RoundedCornerShape(12.dp)).padding(12.dp),
                             fontFamily = remember(chosenFont) { chosenFont.family(context) }, fontSize = 24.sp, color = Color(shownColor), maxLines = 4,
                             fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
                             fontStyle = if (italic) androidx.compose.ui.text.font.FontStyle.Italic else androidx.compose.ui.text.font.FontStyle.Normal,
@@ -1988,7 +1996,7 @@ internal fun NotebookEditor(
                         }
                         Button(enabled = draft.isNotBlank(), onClick = {
                             if (!editableLayer(editingText?.layerId ?: activeLayer)) { message = resources.getString(R.string.editor_error_choose_layer); return@Button }
-                            val text = (editingText ?: InkText(text = draft, layerId = activeLayer, y = newTextY)).copy(text = draft, size = size, color = shownColor, font = font, fontFiles = fontFiles, bold = bold, italic = italic, underline = underline, alignment = alignment, lineSpacing = lineSpacing)
+                            val text = (editingText ?: InkText(text = draft, layerId = activeLayer, y = newTextY)).copy(text = draft, styles = styles, size = size, color = shownColor, font = font, fontFiles = fontFiles, bold = bold, italic = italic, underline = underline, alignment = alignment, lineSpacing = lineSpacing)
                             // Long lines break at the page's edge, like in a text area, so the text stays on the page and selectable.
                             val fitted = HandwritingLayout.fit(text, if (notebook.infiniteCanvas && !endlessPage) .9f else (.97f - text.x).coerceAtLeast(.25f))
                             applyPage(page.copy(texts = page.texts.filterNot { it.id == fitted.id } + fitted)); sheet = null

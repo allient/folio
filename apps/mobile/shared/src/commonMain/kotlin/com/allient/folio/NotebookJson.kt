@@ -138,6 +138,7 @@ object NotebookJson {
                 json.name("fonts").beginArray(); text.fontFiles.forEach { json.beginObject().field("path", it).endObject() }; json.endArray()
             }
             if (text.fill != 0) json.field("fill", text.fill)
+            if (text.styles.isNotEmpty()) json.field("styles", text.styles)
             json.endObject()
         }
         json.endArray()
@@ -164,6 +165,7 @@ object NotebookJson {
             if (block.review.isNotEmpty()) json.field("review", block.review)
             if (block.code) json.field("code", true)
             if (block.folded.isNotEmpty()) json.field("folded", block.folded)
+            if (block.styles.isNotEmpty()) json.field("styles", block.styles)
             json.endObject()
         }
         json.endArray()

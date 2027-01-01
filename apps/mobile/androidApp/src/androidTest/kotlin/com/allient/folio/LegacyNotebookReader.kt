@@ -242,7 +242,7 @@ object LegacyNotebookReader {
                 text.optBoolean("underline", false), text.optString("alignment", "Start"), text.number("lineSpacing", 1f, .6f, 2.5f),
                 text.optString("kind", "plain"), text.optString("target", ""), text.number("boxWidth", .32f, .08f, 1f),
                 text.number("rotation", 0f, -360f, 360f), text.optBoolean("flipX", false), text.optBoolean("flipY", false), text.number("z", 3f, -1e6f, 1e6f),
-                fontFiles(text), text.optInt("fill", 0))
+                fontFiles(text), text.optInt("fill", 0), text.optString("styles", ""))
         }
         val images = page.objects("images").map { image ->
             InkImage(image.id(), image.optString("path", ""), image.coordinate("x", note, .1f), image.coordinate("y", note, .1f),
@@ -257,7 +257,7 @@ object LegacyNotebookReader {
                 block.optBoolean("headerRow", true), block.optBoolean("headerColumn", true), block.number("borderWidth", 3f, 0f, 16f),
                 block.optInt("borderColor", 0xFF8E8E93.toInt()), block.optInt("headerFill", 0xFFC0C0C3.toInt()),
                 block.optJSONArray("merges")?.let { a -> (0 until a.length()).mapNotNull { i -> a.optJSONArray(i)?.takeIf { it.length() == 4 }?.let { m -> List(4) { k -> m.optInt(k) } } } }.orEmpty(),
-                block.number("z", 1f, -1e6f, 1e6f), block.optInt("textColor", 0), block.optString("review", "").take(200), block.optBoolean("code", false), block.optString("folded", "").take(200))
+                block.number("z", 1f, -1e6f, 1e6f), block.optInt("textColor", 0), block.optString("review", "").take(200), block.optBoolean("code", false), block.optString("folded", "").take(200), block.optString("styles", ""))
         }
         val referencedLayers = (strokes.map { it.layerId } + texts.map { it.layerId } + images.map { it.layerId } + blocks.map { it.layerId }).distinct()
         val recoveredLayers = referencedLayers.filter { id -> layers.none { it.id == id } }.map { InkLayer(id = it, name = "Recovered layer") }

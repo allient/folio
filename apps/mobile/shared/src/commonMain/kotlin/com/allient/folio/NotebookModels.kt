@@ -72,7 +72,11 @@ data class InkText(
     val fontFiles: List<String> = emptyList(),
     /** The background of a link, file or recording card; 0 = white. JSON `fill`, written only when set; see [CardColours]. */
     val fill: Int = 0,
-)
+    /** Bold, italics and headings of parts of [text] ([TextStyles]). JSON `styles`, written only when set; older versions show plain words. */
+    val styles: String = "",
+) {
+    val runs: List<TextRun> by lazy(LazyThreadSafetyMode.PUBLICATION) { TextStyles.runs(styles, text) }
+}
 
 data class InkImage(
     val id: String = newId(),
@@ -125,7 +129,12 @@ data class InkBlock(
     val code: Boolean = false,
     /** A folded sticky note's size and the layer with what was on it ([StickyFold]); JSON `folded`, written only when set. */
     val folded: String = "",
-) { companion object { const val Table = "table"; const val Sticky = "sticky"; const val Cover = StudyCovers.KIND } }
+    /** Bold, italics and headings of parts of a note's [text] ([TextStyles]). JSON `styles`, written only when set. */
+    val styles: String = "",
+) {
+    val runs: List<TextRun> by lazy(LazyThreadSafetyMode.PUBLICATION) { TextStyles.runs(styles, text) }
+    companion object { const val Table = "table"; const val Sticky = "sticky"; const val Cover = StudyCovers.KIND }
+}
 
 data class NoteAttachment(
     val id: String = newId(),

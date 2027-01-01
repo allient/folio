@@ -58,6 +58,7 @@ class PageJsonTest {
             InkText(id = "t1", text = "Tab\there\nnew line \u0001 control </script> / \\ \" ñandú 🖊️ — 日本語", x = .1f, y = 1f, size = 22f, color = 0xFF252525.toInt(), alignment = "Center",
                 lineSpacing = 1.15f, kind = "note", target = "x/y", boxWidth = .5f, rotation = 12.5f, flipX = true, z = 3.25f, fontFiles = listOf("media/hand-fonts/a.ttf", "b\"c.otf")),
             InkText(id = "t2", text = "", fontFiles = emptyList()),
+            InkText(id = "t4", text = "a bold word", styles = "11;2-6:1"),
             InkText(id = "t3", text = "Course site", kind = "link-web", target = "https://example.com", color = 0xFF1F4E8C.toInt(), fill = 0xFFFDDC8C.toInt()),
         ),
         images = listOf(InkImage(id = "i1", path = "media/images/p/q.jpg", x = .25f, y = .3333f, width = .6f, height = .4f, rotation = -45f, flipY = true, z = 2f)),
@@ -65,6 +66,7 @@ class PageJsonTest {
             InkBlock(id = "b1", kind = InkBlock.Table, rows = listOf(.25f, .75f), columns = listOf(.5f, .5f), merges = listOf(listOf(0, 0, 1, 1), listOf(1, 0, 1, 1)), textColor = 0xFF112233.toInt(), fill = 0x11223344),
             InkBlock(id = "b2", kind = InkBlock.Sticky, text = "sticky \"note\"", textColor = 0),
             InkBlock(id = "b4", kind = InkBlock.Sticky, folded = "0.1 0.2 0.5 0.3 folded-a"),
+            InkBlock(id = "b5", kind = InkBlock.Sticky, text = "a bold word", styles = "11;2-6:3"),
             InkBlock(id = "b3", kind = InkBlock.Cover, headerRow = false, headerColumn = false, review = "d=20123;i=3;e=2500;r=2;l=0"),
         ),
     )

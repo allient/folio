@@ -392,18 +392,20 @@ internal fun TableStyleControls(block: InkBlock, onChange: (InkBlock) -> Unit) {
  */
 @Composable
 internal fun StickyNoteEditor(block: InkBlock, onChange: (InkBlock) -> Unit, onDone: () -> Unit,
-                               pagePosition: Pair<Int, Int>? = null, onMovePage: (Int) -> Unit = {}, onText: (id: String, text: String) -> Unit) {
-    var text by remember(block.id) { mutableStateOf(block.text) }
-    val latestText by rememberUpdatedState(text)
+                               pagePosition: Pair<Int, Int>? = null, onMovePage: (Int) -> Unit = {}, onText: (id: String, text: String, styles: String) -> Unit) {
+    var field by remember(block.id) { mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(block.text, androidx.compose.ui.text.TextRange(block.text.length))) }
+    val text = field.text; var styles by remember(block.id) { mutableStateOf(block.styles) }
+    val latestText by rememberUpdatedState(text); val latestStyles by rememberUpdatedState(styles)
     val latestOnText by rememberUpdatedState(onText)
-    DisposableEffect(block.id) { val id = block.id; onDispose { latestOnText(id, latestText) } }
+    DisposableEffect(block.id) { val id = block.id; onDispose { latestOnText(id, latestText, latestStyles) } }
     val focus = remember { androidx.compose.ui.focus.FocusRequester() }
     LaunchedEffect(block.id) { if (block.text.isEmpty()) focus.requestFocus() }
     val ink = Color(if (block.textColor == 0) StickyInk else block.textColor)
     val paper = Color(if (block.fill == 0) if (block.code) CodeFill else StickyColors.first() else block.fill)
     val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        androidx.compose.foundation.text.BasicTextField(text, { text = it },
+        WithStyledPaste { paste -> androidx.compose.foundation.text.BasicTextField(field, { now -> if (block.code) field = now else paste.read(field, now, styles).let { (read, worn) -> field = read; styles = worn } },
+            visualTransformation = StyledField(if (block.code) "" else styles), modifier = 
             Modifier.fillMaxWidth().heightIn(min = 110.dp, max = if (block.code) 320.dp else 220.dp).focusRequester(focus).testTag("sticky-text"),
             textStyle = androidx.compose.ui.text.TextStyle(color = ink, fontSize = (block.textSize * .9f).coerceIn(8f, 34f).sp,
                 lineHeight = (block.textSize * 1.15f).coerceIn(10f, 40f).sp,
@@ -412,13 +414,13 @@ internal fun StickyNoteEditor(block: InkBlock, onChange: (InkBlock) -> Unit, onD
                 capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.None, keyboardType = androidx.compose.ui.text.input.KeyboardType.Ascii)
                 else androidx.compose.foundation.text.KeyboardOptions.Default,
             cursorBrush = androidx.compose.ui.graphics.SolidColor(ink),
-            decorationBox = { field ->
+            decorationBox = { words ->
                 Box(Modifier.fillMaxWidth().heightIn(min = 110.dp).clip(RoundedCornerShape(4.dp, 4.dp, 20.dp, 4.dp)).background(paper)
                     .padding(horizontal = 16.dp, vertical = 14.dp)) {
                     if (text.isEmpty()) Text(stringResource(if (block.code) R.string.block_write_code else R.string.block_write_note), color = ink.copy(alpha = .45f), fontSize = 16.sp)
-                    field()
+                    words()
                 }
-            })
+            }) }
         if (block.code) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             androidx.compose.material3.OutlinedButton({ clipboard.setText(androidx.compose.ui.text.AnnotatedString(text)) }, Modifier.heightIn(min = 48.dp).testTag("code-copy")) {
                 Text(stringResource(R.string.block_copy_code))
@@ -479,13 +481,13 @@ internal fun StickyNoteEditor(block: InkBlock, onChange: (InkBlock) -> Unit, onD
                     Text(stringResource(R.string.block_move_note), fontSize = 13.sp, color = ChromeMuted)
                     Text(stringResource(R.string.block_note_page, index + 1, count), fontSize = 14.sp, color = ChromeInk)
                 }
-                OutlinedButton(enabled = index > 0, onClick = { latestOnText(block.id, text); onMovePage(-1) }) { Text("‹ " + stringResource(R.string.block_move_previous)) }
-                OutlinedButton(enabled = index < count - 1, onClick = { latestOnText(block.id, text); onMovePage(1) }) { Text(stringResource(R.string.block_move_next) + " ›") }
+                OutlinedButton(enabled = index > 0, onClick = { latestOnText(block.id, text, styles); onMovePage(-1) }) { Text("‹ " + stringResource(R.string.block_move_previous)) }
+                OutlinedButton(enabled = index < count - 1, onClick = { latestOnText(block.id, text, styles); onMovePage(1) }) { Text(stringResource(R.string.block_move_next) + " ›") }
             }
         }
         // Save keeps the text and closes the panel (closing it any other way keeps the text too).
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            Button(onClick = { latestOnText(block.id, text); onDone() }, modifier = Modifier.testTag("sticky-save"),
+            Button(onClick = { latestOnText(block.id, text, styles); onDone() }, modifier = Modifier.testTag("sticky-save"),
                 colors = ButtonDefaults.buttonColors(containerColor = FolioColors.SageStrong, contentColor = FolioColors.OnAccent)) {
                 Text(stringResource(R.string.tools_save))
             }

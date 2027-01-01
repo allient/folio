@@ -119,10 +119,11 @@ internal object NotebookRenderer {
             canvas.scale(if (text.flipX) -1f else 1f, if (text.flipY) -1f else 1f, text.x * w, text.y * h)
         }
         // Walk newline offsets rather than creating a list of lines during every recording.
-        var start = 0; var line = 0
+        var start = 0; var line = 0; val spacing = paint.fontSpacing * text.lineSpacing.coerceIn(.6f, 2.5f)
         while (start <= text.text.length) {
             val end = text.text.indexOf('\n', start).let { if (it < 0) text.text.length else it }
-            canvas.drawText(text.text, start, end, text.x * w, text.y * h + line * paint.fontSpacing * text.lineSpacing.coerceIn(.6f, 2.5f), paint)
+            val baseline = text.y * h + line * spacing
+            if (text.runs.isEmpty()) canvas.drawText(text.text, start, end, text.x * w, baseline, paint) else StyledWords.draw(canvas, text, start, end, text.x * w, baseline, paint)
             if (end == text.text.length) break
             start = end + 1; line++
         }
@@ -407,7 +408,7 @@ internal object NotebookRenderer {
         if (block.text.isNotBlank()) {
             val pad = w * .018f
             val textPaint = android.text.TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = if (block.textColor == 0) StickyInk else block.textColor; textSize = block.textSize * w / 600f }
-            val layout = android.text.StaticLayout.Builder.obtain(block.text, 0, block.text.length, textPaint, (right - left - pad * 2).toInt().coerceAtLeast(1)).build()
+            val layout = android.text.StaticLayout.Builder.obtain(StyledWords.spanned(block), 0, block.text.length, textPaint, (right - left - pad * 2).toInt().coerceAtLeast(1)).build()
             canvas.save(); canvas.clipRect(left, top, right, bottom); canvas.translate(left + pad, top + pad); layout.draw(canvas); canvas.restore()
         }
     }

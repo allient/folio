@@ -12,6 +12,9 @@ import com.allient.folio.NotebookPage
 import com.allient.folio.PageOrder
 import com.allient.folio.PagePaper
 import com.allient.folio.SolidPen
+import com.allient.folio.StyledText
+import com.allient.folio.TextRun
+import com.allient.folio.TextStyles
 import com.allient.folio.drawPageTemplate
 import com.allient.folio.inkPassStarts
 import com.allient.folio.wrappedLines
@@ -28,6 +31,7 @@ import org.jetbrains.skia.PathBuilder
 import org.jetbrains.skia.PathEffect
 import org.jetbrains.skia.RRect
 import org.jetbrains.skia.Rect
+import org.jetbrains.skia.TextLine
 import kotlin.math.floor
 import kotlin.math.round
 import kotlin.math.roundToInt
@@ -88,14 +92,47 @@ internal class PagePainter(private val images: PageImages) {
         val spacing = Fonts.spacing(text, font) * text.lineSpacing.coerceIn(.6f, 2.5f)
         val x = text.x * w; val y = text.y * h
         canvas.turned(x, y, text.rotation, text.flipX, text.flipY) {
+            var start = 0
             text.text.split('\n').forEachIndexed { index, words ->
+                val from = start; start += words.length + 1
                 if (words.isEmpty()) return@forEachIndexed
+                if (text.runs.isNotEmpty()) {
+                    val pieces = pieces(text, text.runs, text.text, from, from + words.length, font.size)
+                    drawPieces(canvas, pieces, x - when (text.alignment) { "Center" -> pieces.width() / 2f; "End" -> pieces.width(); else -> 0f }, y + index * spacing, text.color, text.underline)
+                    return@forEachIndexed
+                }
                 val line = Fonts.line(words, font)
                 val left = x - when (text.alignment) { "Center" -> line.width / 2f; "End" -> line.width; else -> 0f }
                 val baseline = y + index * spacing
                 canvas.drawTextLine(line, left, baseline, fresh().apply { color = text.color })
                 if (text.underline) canvas.drawRect(Rect.makeXYWH(left, baseline + font.size * .08f, line.width, (font.size * .05f).coerceAtLeast(1f)), fresh().apply { color = text.color })
             }
+        }
+    }
+
+    /** A stretch of a line in one style. */
+    private class Piece(val line: TextLine, val size: Float, val run: TextRun?)
+    private fun List<Piece>.width() = sumOf { it.line.width.toDouble() }.toFloat()
+
+    private fun pieces(base: InkText, runs: List<TextRun>, text: String, from: Int, to: Int, size: Float): List<Piece> {
+        val out = mutableListOf<Piece>(); var at = from
+        fun add(until: Int, run: TextRun?) {
+            if (until <= at) return
+            val worn = if (run == null) base else base.copy(bold = base.bold || run.bold, italic = base.italic || run.italic).let { if (run.code) it.copy(font = "Mono", fontFiles = emptyList()) else it }
+            val big = size * (run?.scale ?: 1f); out += Piece(Fonts.line(text.substring(at, until), Fonts.font(worn, big)), big, run); at = until
+        }
+        for (run in runs) { if (run.end <= at) continue; if (run.start >= to) break; add(run.start, null); add(minOf(run.end, to), run) }
+        add(to, null)
+        return out
+    }
+
+    private fun drawPieces(canvas: Canvas, pieces: List<Piece>, left: Float, baseline: Float, colour: Int, underlined: Boolean) {
+        var at = left
+        for (piece in pieces) {
+            canvas.drawTextLine(piece.line, at, baseline, fresh().apply { color = colour }); val thick = (piece.size * .05f).coerceAtLeast(1f)
+            if (underlined || piece.run?.underline == true) canvas.drawRect(Rect.makeXYWH(at, baseline + piece.size * .08f, piece.line.width, thick), fresh().apply { color = colour })
+            if (piece.run?.strike == true) canvas.drawRect(Rect.makeXYWH(at, baseline - piece.size * .28f, piece.line.width, thick), fresh().apply { color = colour })
+            at += piece.line.width
         }
     }
 
@@ -298,7 +335,12 @@ internal class PagePainter(private val images: PageImages) {
         val font = Fonts.font(null, block.textSize * w / 600f)
         val spacing = Fonts.spacing(null, font)
         canvas.save(); canvas.clipRect(Rect(left, top, right, bottom))
-        wrappedLines(block.text, (right - left - pad * 2).coerceAtLeast(1f)) { Fonts.line(it, font).width }.forEachIndexed { index, words ->
+        if (block.runs.isNotEmpty()) {
+            val room = (right - left - pad * 2).coerceAtLeast(1f); val base = InkText(text = ""); val ink = if (block.textColor == 0) STICKY_INK else block.textColor
+            val words = TextStyles.wrapped(StyledText(block.text, block.styles), room) { from, to -> pieces(base, block.runs, block.text, from, to, font.size).width() }
+            val runs = TextStyles.runs(words.styles, words.text); var start = 0
+            words.text.split('\n').forEachIndexed { index, line -> drawPieces(canvas, pieces(base, runs, words.text, start, start + line.length, font.size), left + pad, top + pad + font.size * 1.05f + index * spacing, ink, false); start += line.length + 1 }
+        } else wrappedLines(block.text, (right - left - pad * 2).coerceAtLeast(1f)) { Fonts.line(it, font).width }.forEachIndexed { index, words ->
             if (words.isNotEmpty()) canvas.drawTextLine(Fonts.line(words, font), left + pad, top + pad + font.size * 1.05f + index * spacing, fresh().apply { color = if (block.textColor == 0) STICKY_INK else block.textColor })
         }
         canvas.restore()

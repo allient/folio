@@ -57,6 +57,7 @@ object LegacyNotebookJson {
                         // "path" keys are what .folio export bundles and import maps to the restored copy.
                         .apply { if (text.fontFiles.isNotEmpty()) put("fonts", array(text.fontFiles.map { JSONObject().put("path", it) })) }
                         .apply { if (text.fill != 0) put("fill", text.fill) }
+                        .apply { if (text.styles.isNotEmpty()) put("styles", text.styles) }
                 })).put("images", array(page.images.map { image ->
                     JSONObject().put("id", image.id).put("path", image.path).put("x", finite(image.x).toDouble()).put("y", finite(image.y).toDouble())
                         .put("width", finite(image.width, .6f).toDouble()).put("height", finite(image.height, .4f).toDouble()).put("layerId", image.layerId)
@@ -73,6 +74,7 @@ object LegacyNotebookJson {
                         .apply { if (block.review.isNotEmpty()) put("review", block.review) }
                         .apply { if (block.code) put("code", true) }
                         .apply { if (block.folded.isNotEmpty()) put("folded", block.folded) }
+                        .apply { if (block.styles.isNotEmpty()) put("styles", block.styles) }
                 })).apply { PagePaper.stored(page.paperColor).let { if (it.isNotEmpty()) put("paperColor", it) } }.apply { if (page.day > 0) put("day", page.day) }
         }))
 

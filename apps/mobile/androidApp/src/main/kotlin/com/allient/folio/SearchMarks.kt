@@ -58,7 +58,7 @@ internal object SearchMarks {
         if (block.code) return listOf(whole)
         val pad = PAGE * .018f; val height = PAGE * shape
         val paint = TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { textSize = block.textSize * PAGE / 600f }
-        val layout = StaticLayout.Builder.obtain(block.text, 0, block.text.length, paint, (block.width * PAGE - pad * 2).toInt().coerceAtLeast(1)).build()
+        val layout = StaticLayout.Builder.obtain(StyledWords.spanned(block), 0, block.text.length, paint, (block.width * PAGE - pad * 2).toInt().coerceAtLeast(1)).build()
         return places.flatMap { place ->
             val first = layout.getLineForOffset(place.first); val last = layout.getLineForOffset(place.last)
             (first..last).map { row ->
