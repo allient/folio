@@ -333,6 +333,8 @@
     <string name="prefs_corners_sharp">Rectas</string>
     <string name="prefs_corners_rounded">Redondeadas</string>
     <string name="prefs_corners_soft">Suaves</string>
+    <string name="prefs_side_tabs_title">Pestañas al lado</string>
+    <string name="prefs_side_tabs_detail">En lugar de la barra inferior cuando la tableta está en vertical.</string>
     <string name="prefs_view_title">Vista predeterminada</string>
     <string name="prefs_view_detail">Las opciones Cuadrícula y Lista del menú de la biblioteca también la cambian.</string>
     <string name="prefs_sort_title">Orden predeterminado</string>

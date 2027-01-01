@@ -34,6 +34,19 @@ data class ObjectClipboard(
         )
     }
 
+    /** The same pieces with their middle at ([x], [y]); [bounded] keeps them on the page. */
+    fun movedTo(x: Float, y: Float, bounded: Boolean): ObjectClipboard {
+        if (isEmpty()) return this
+        val left = images.map { it.x } + texts.map { it.x } + blocks.map { it.x } + strokes.map { it.bounds.left }
+        val top = images.map { it.y } + texts.map { it.y } + blocks.map { it.y } + strokes.map { it.bounds.top }
+        val right = images.map { it.x + it.width } + texts.map { it.x + it.boxWidth } + blocks.map { it.x + it.width } + strokes.map { it.bounds.right }
+        val bottom = images.map { it.y + it.height } + texts.map { it.y + TEXT_HEIGHT } + blocks.map { it.y + it.height } + strokes.map { it.bounds.bottom }
+        fun shift(to: Float, from: Float, until: Float) = (to - (from + until) / 2f).let { if (bounded) it.coerceIn(-from, maxOf(-from, 1f - until)) else it }
+        val dx = shift(x, left.min(), right.max()); val dy = shift(y, top.min(), bottom.max())
+        return ObjectClipboard(images.map { it.copy(x = it.x + dx, y = it.y + dy) }, texts.map { it.copy(x = it.x + dx, y = it.y + dy) },
+            strokes.map { s -> s.copy(points = s.points.map { it.copy(x = it.x + dx, y = it.y + dy) }) }, blocks.map { it.copy(x = it.x + dx, y = it.y + dy) })
+    }
+
     private companion object {
         const val OFFSET = .03f
         /** A text box's height isn't stored; keep about one line's room below it. */

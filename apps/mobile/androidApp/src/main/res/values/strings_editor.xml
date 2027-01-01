@@ -247,11 +247,11 @@
     <string name="editor_scribble_erase_detail">Scratch back and forth over writing with a pen</string>
     <string name="editor_scribble_on">Scribble to erase is on</string>
     <string name="editor_scribble_off">Turn off</string>
+    <string name="editor_scribble_hide">Hide this icon</string>
     <string name="editor_scribble_erased">Erased by your scribble</string>
     <string name="editor_scribble_erased_detail">Scribble to erase is on, so scratching over something with a pen removes it.</string>
     <string name="editor_touch_zoom">Touch to zoom</string>
     <string name="editor_swipe_pages">Swipe left/right to change page</string>
-    <string name="editor_long_press_select">Long press to select</string>
     <string name="editor_customize_toolbar">Customize Toolbar</string>
     <string name="editor_layout_single_page">Single Page</string>
     <string name="editor_layout_scroll">Scroll</string>
@@ -557,4 +557,10 @@
     <string name="finger_taps_three">Double-tap with three fingers</string>
     <string name="editor_study_how">How it works</string>
     <string name="review_remembered">%1$d of %2$d remembered at once</string>
+    <string name="hold_paste_text">Paste text</string>
+    <string name="hold_paste_picture">Paste picture</string>
+    <string name="hold_outline_add">Add to outline</string>
+    <string name="hold_outline_change">Change outline title</string>
+    <string name="hold_setting">Hold with a finger</string>
+    <string name="hold_setting_detail">Takes what is under it. On bare paper, opens a menu.</string>
 </resources>

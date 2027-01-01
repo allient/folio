@@ -31,7 +31,7 @@ class ScribbleSignTest {
     @Before fun setUp() {
         instrumentation.uiAutomation.run { serviceInfo = serviceInfo.apply { flags = flags or android.accessibilityservice.AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS } }
         editor.edit().putBoolean("penSeen", true).putBoolean("liveBeautify", false).putBoolean("fingerDrawing", false)
-            .putBoolean(ScribbleErase.ON, true).remove(ScribbleErase.EXPLAINED).commit()
+            .putBoolean(ScribbleErase.ON, true).remove(ScribbleErase.EXPLAINED).remove(ScribbleErase.UNSIGNED).commit()
         // Portrait, whichever way the device's own screen lies.
         for (rotation in listOf(UiAutomation.ROTATION_FREEZE_0, UiAutomation.ROTATION_FREEZE_90)) {
             instrumentation.uiAutomation.setRotation(rotation); Thread.sleep(1500)
@@ -64,6 +64,13 @@ class ScribbleSignTest {
         write(); scribble()
         assertEquals("Off: the scribble is ink", 2, strokes())
         Thread.sleep(500); assertTrue(!editor.getBoolean(ScribbleErase.ON, true))
+    }
+
+    @Test fun theSignCanBeHiddenWhileItGoesOnErasing() = notebook("Single Page") {
+        tap(SIGN); tap("scribble-hide"); await("no sign") { node(SIGN) == null }
+        write(); scribble(); assertEquals("still erases", 0, strokes()); Thread.sleep(500); assertTrue("and says nothing", node("scribble-note") == null)
+        assertTrue(editor.getBoolean(ScribbleErase.ON, false))
+        val scribble = ScribbleErase(editor); assertTrue(!scribble.signed); scribble.turn(false); scribble.turn(true); assertTrue("turned on anew, it shows", scribble.signed)
     }
 
     @Test fun theNoteTurnsItOffInTheScrollLayout() = notebook("Scroll") {

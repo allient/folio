@@ -340,6 +340,8 @@
     <string name="prefs_corners_sharp">नुकीले</string>
     <string name="prefs_corners_rounded">गोल</string>
     <string name="prefs_corners_soft">हल्के गोल</string>
+    <string name="prefs_side_tabs_title">टैब किनारे पर</string>
+    <string name="prefs_side_tabs_detail">टैबलेट सीधा होने पर नीचे की पट्टी के बजाय।</string>
     <string name="prefs_view_title">डिफ़ॉल्ट व्यू</string>
     <string name="prefs_view_detail">लाइब्रेरी के ग्रिड और सूची मेन्यू आइटम से भी यह बदलता है।</string>
     <string name="prefs_sort_title">डिफ़ॉल्ट क्रम</string>

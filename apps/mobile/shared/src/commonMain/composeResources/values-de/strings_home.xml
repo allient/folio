@@ -340,6 +340,8 @@
     <string name="prefs_corners_sharp">Eckig</string>
     <string name="prefs_corners_rounded">Abgerundet</string>
     <string name="prefs_corners_soft">Weich</string>
+    <string name="prefs_side_tabs_title">Tabs an der Seite</string>
+    <string name="prefs_side_tabs_detail">Statt der Leiste unten, wenn das Tablet hochkant steht.</string>
     <string name="prefs_view_title">Standardansicht</string>
     <string name="prefs_view_detail">Auch die Menüpunkte „Raster“ und „Liste“ der Bibliothek ändern dies.</string>
     <string name="prefs_sort_title">Standardsortierung</string>

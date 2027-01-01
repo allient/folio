@@ -247,11 +247,11 @@
     <string name="editor_scribble_erase_detail">Mit einem Stift hin und her über die Schrift streichen</string>
     <string name="editor_scribble_on">Kritzeln zum Löschen ist an</string>
     <string name="editor_scribble_off">Ausschalten</string>
+    <string name="editor_scribble_hide">Dieses Symbol ausblenden</string>
     <string name="editor_scribble_erased">Durch Kritzeln gelöscht</string>
     <string name="editor_scribble_erased_detail">Kritzeln zum Löschen ist an: Was du mit einem Stift durchkritzelst, wird gelöscht.</string>
     <string name="editor_touch_zoom">Zoomen per Berührung</string>
     <string name="editor_swipe_pages">Nach links/rechts wischen zum Blättern</string>
-    <string name="editor_long_press_select">Gedrückt halten zum Auswählen</string>
     <string name="editor_customize_toolbar">Werkzeugleiste anpassen</string>
     <string name="editor_layout_single_page">Einzelseite</string>
     <string name="editor_layout_scroll">Scrollen</string>
@@ -557,4 +557,10 @@
     <string name="finger_taps_three">Doppeltippen mit drei Fingern</string>
     <string name="editor_study_how">So funktioniert’s</string>
     <string name="review_remembered">%1$d von %2$d auf Anhieb gewusst</string>
+    <string name="hold_paste_text">Text einfügen</string>
+    <string name="hold_paste_picture">Bild einfügen</string>
+    <string name="hold_outline_add">Zur Gliederung hinzufügen</string>
+    <string name="hold_outline_change">Gliederungstitel ändern</string>
+    <string name="hold_setting">Mit dem Finger halten</string>
+    <string name="hold_setting_detail">Wählt aus, was darunter liegt. Auf leerem Papier öffnet sich ein Menü.</string>
 </resources>

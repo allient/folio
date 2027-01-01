@@ -31,12 +31,13 @@ internal class HomePreferencesStore(private val context: Context) {
             ownColours = InkColours.decode(preferences.getString(OWN_COLOURS, null).orEmpty()),
             recentSearches = RecentSearches.decode(preferences.getString(SEARCHES, null).orEmpty()),
             appLock = AppLock.enabled(context),
+            sideTabs = preferences.getBoolean(SIDE_TABS, defaults.sideTabs),
         )
     }
 
     fun write(value: HomePreferences) {
         preferences.edit().putString(ACCENT, value.accent).putString(CORNERS, value.corners).putString(VIEW, value.viewMode)
-            .putString(SORT, value.sort).putBoolean(FULLSCREEN, value.startFullscreen).putBoolean(INK_SEARCH, value.searchHandwriting).putInt(RETENTION, value.trashRetentionDays)
+            .putString(SORT, value.sort).putBoolean(FULLSCREEN, value.startFullscreen).putBoolean(SIDE_TABS, value.sideTabs).putBoolean(INK_SEARCH, value.searchHandwriting).putInt(RETENTION, value.trashRetentionDays)
             .putString(PROFESSION, value.profession).putString(THEME, value.theme).putString(DARK_BACKGROUND, value.darkBackground).putString(OWN_COLOURS, InkColours.encode(value.ownColours))
             .putString(SEARCHES, RecentSearches.encode(value.recentSearches)).apply()
     }
@@ -62,6 +63,7 @@ internal class HomePreferencesStore(private val context: Context) {
         const val CORNERS = "corners"
         const val VIEW = "view_mode"
         const val SORT = "sort"
+        const val SIDE_TABS = "side_tabs"
         const val FULLSCREEN = "start_fullscreen"
         private const val INK_SEARCH = "search-handwriting"
         const val RETENTION = "trash_retention_days"

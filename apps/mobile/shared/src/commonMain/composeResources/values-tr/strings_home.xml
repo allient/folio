@@ -340,6 +340,8 @@
     <string name="prefs_corners_sharp">Keskin</string>
     <string name="prefs_corners_rounded">Yuvarlak</string>
     <string name="prefs_corners_soft">Yumuşak</string>
+    <string name="prefs_side_tabs_title">Sekmeler yanda</string>
+    <string name="prefs_side_tabs_detail">Tablet dikeyken alttaki çubuk yerine.</string>
     <string name="prefs_view_title">Varsayılan görünüm</string>
     <string name="prefs_view_detail">Kitaplık menüsündeki Izgara ve Liste seçenekleri de bunu değiştirir.</string>
     <string name="prefs_sort_title">Varsayılan sıralama</string>

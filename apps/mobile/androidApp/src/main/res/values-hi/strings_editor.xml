@@ -247,11 +247,11 @@
     <string name="editor_scribble_erase_detail">पेन से लिखावट पर आगे-पीछे घसीटें</string>
     <string name="editor_scribble_on">घसीटकर मिटाएँ चालू है</string>
     <string name="editor_scribble_off">बंद करें</string>
+    <string name="editor_scribble_hide">यह आइकन छिपाएँ</string>
     <string name="editor_scribble_erased">आपके घसीटने से मिट गया</string>
     <string name="editor_scribble_erased_detail">घसीटकर मिटाएँ चालू है: पेन से किसी चीज़ पर घसीटने से वह मिट जाती है।</string>
     <string name="editor_touch_zoom">छूकर ज़ूम करें</string>
     <string name="editor_swipe_pages">पेज बदलने के लिए बाएं/दाएं स्वाइप करें</string>
-    <string name="editor_long_press_select">चुनने के लिए देर तक दबाएं</string>
     <string name="editor_customize_toolbar">टूलबार कस्टमाइज़ करें</string>
     <string name="editor_layout_single_page">एक पेज</string>
     <string name="editor_layout_scroll">स्क्रॉल</string>
@@ -557,4 +557,10 @@
     <string name="finger_taps_three">तीन उँगलियों से डबल-टैप</string>
     <string name="editor_study_how">यह कैसे काम करता है</string>
     <string name="review_remembered">%2$d में से %1$d पहली बार में याद रहे</string>
+    <string name="hold_paste_text">टेक्स्ट पेस्ट करें</string>
+    <string name="hold_paste_picture">चित्र पेस्ट करें</string>
+    <string name="hold_outline_add">रूपरेखा में जोड़ें</string>
+    <string name="hold_outline_change">रूपरेखा का शीर्षक बदलें</string>
+    <string name="hold_setting">उंगली से दबाए रखें</string>
+    <string name="hold_setting_detail">उंगली के नीचे की चीज़ चुनता है। खाली कागज़ पर मेनू खोलता है।</string>
 </resources>

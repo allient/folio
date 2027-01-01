@@ -248,11 +248,11 @@
     <string name="editor_scribble_erase_detail">Tacha la escritura de un lado a otro con un bolígrafo</string>
     <string name="editor_scribble_on">Garabatear para borrar está activado</string>
     <string name="editor_scribble_off">Desactivar</string>
+    <string name="editor_scribble_hide">Ocultar este icono</string>
     <string name="editor_scribble_erased">Se borró con tu garabato</string>
     <string name="editor_scribble_erased_detail">Garabatear para borrar está activado: al tachar algo con un bolígrafo, se borra.</string>
     <string name="editor_touch_zoom">Zoom táctil</string>
     <string name="editor_swipe_pages">Desliza a izquierda o derecha para cambiar de página</string>
-    <string name="editor_long_press_select">Mantener pulsado para seleccionar</string>
     <string name="editor_customize_toolbar">Personalizar barra</string>
     <string name="editor_layout_single_page">Una página</string>
     <string name="editor_layout_scroll">Desplazamiento</string>
@@ -566,4 +566,10 @@
     <string name="finger_taps_three">Doble toque con tres dedos</string>
     <string name="editor_study_how">Cómo funciona</string>
     <string name="review_remembered">Recordaste %1$d de %2$d a la primera</string>
+    <string name="hold_paste_text">Pegar texto</string>
+    <string name="hold_paste_picture">Pegar imagen</string>
+    <string name="hold_outline_add">Añadir al esquema</string>
+    <string name="hold_outline_change">Cambiar título del esquema</string>
+    <string name="hold_setting">Mantener pulsado con el dedo</string>
+    <string name="hold_setting_detail">Selecciona lo que hay debajo. En papel vacío, abre un menú.</string>
 </resources>

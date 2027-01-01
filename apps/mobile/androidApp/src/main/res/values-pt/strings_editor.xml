@@ -248,11 +248,11 @@
     <string name="editor_scribble_erase_detail">Risque a escrita de um lado a outro com uma caneta</string>
     <string name="editor_scribble_on">Rabiscar para apagar está ativado</string>
     <string name="editor_scribble_off">Desativar</string>
+    <string name="editor_scribble_hide">Ocultar este ícone</string>
     <string name="editor_scribble_erased">Apagado pelo seu rabisco</string>
     <string name="editor_scribble_erased_detail">Rabiscar para apagar está ativado: riscar algo com uma caneta apaga o que está embaixo.</string>
     <string name="editor_touch_zoom">Zoom por toque</string>
     <string name="editor_swipe_pages">Deslize para a esquerda ou direita para mudar de página</string>
-    <string name="editor_long_press_select">Tocar e segurar para selecionar</string>
     <string name="editor_customize_toolbar">Personalizar barra</string>
     <string name="editor_layout_single_page">Uma página</string>
     <string name="editor_layout_scroll">Rolagem</string>
@@ -566,4 +566,10 @@
     <string name="finger_taps_three">Toque duplo com três dedos</string>
     <string name="editor_study_how">Como funciona</string>
     <string name="review_remembered">Você lembrou %1$d de %2$d de primeira</string>
+    <string name="hold_paste_text">Colar texto</string>
+    <string name="hold_paste_picture">Colar imagem</string>
+    <string name="hold_outline_add">Adicionar à estrutura</string>
+    <string name="hold_outline_change">Alterar título da estrutura</string>
+    <string name="hold_setting">Manter o dedo pressionado</string>
+    <string name="hold_setting_detail">Seleciona o que está embaixo. No papel vazio, abre um menu.</string>
 </resources>

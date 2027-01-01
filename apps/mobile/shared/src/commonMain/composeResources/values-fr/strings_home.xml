@@ -356,6 +356,8 @@
     <string name="prefs_corners_sharp">Droits</string>
     <string name="prefs_corners_rounded">Arrondis</string>
     <string name="prefs_corners_soft">Doux</string>
+    <string name="prefs_side_tabs_title">Onglets sur le côté</string>
+    <string name="prefs_side_tabs_detail">Au lieu de la barre du bas quand la tablette est en portrait.</string>
     <string name="prefs_view_title">Affichage par défaut</string>
     <string name="prefs_view_detail">Les options Grille et Liste du menu de la bibliothèque le modifient aussi.</string>
     <string name="prefs_sort_title">Tri par défaut</string>

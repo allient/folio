@@ -248,11 +248,11 @@
     <string name="editor_scribble_erase_detail">Raturez l’écriture par des allers-retours au stylo</string>
     <string name="editor_scribble_on">Gribouiller pour effacer est activé</string>
     <string name="editor_scribble_off">Désactiver</string>
+    <string name="editor_scribble_hide">Masquer cette icône</string>
     <string name="editor_scribble_erased">Effacé par votre gribouillage</string>
     <string name="editor_scribble_erased_detail">Gribouiller pour effacer est activé : raturer quelque chose au stylo l’efface.</string>
     <string name="editor_touch_zoom">Toucher pour zoomer</string>
     <string name="editor_swipe_pages">Balayer à gauche/droite pour changer de page</string>
-    <string name="editor_long_press_select">Appui long pour sélectionner</string>
     <string name="editor_customize_toolbar">Personnaliser la barre d\'outils</string>
     <string name="editor_layout_single_page">Page unique</string>
     <string name="editor_layout_scroll">Défilement</string>
@@ -566,4 +566,10 @@
     <string name="finger_taps_three">Double appui à trois doigts</string>
     <string name="editor_study_how">Comment ça marche</string>
     <string name="review_remembered">%1$d sur %2$d retenues du premier coup</string>
+    <string name="hold_paste_text">Coller le texte</string>
+    <string name="hold_paste_picture">Coller l’image</string>
+    <string name="hold_outline_add">Ajouter au plan</string>
+    <string name="hold_outline_change">Modifier le titre du plan</string>
+    <string name="hold_setting">Maintenir un doigt appuyé</string>
+    <string name="hold_setting_detail">Sélectionne ce qui est dessous. Sur le papier vide, ouvre un menu.</string>
 </resources>

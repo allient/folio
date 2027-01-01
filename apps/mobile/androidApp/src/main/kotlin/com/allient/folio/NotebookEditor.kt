@@ -208,7 +208,7 @@ internal fun NotebookEditor(
     var showPageBoundary by remember { mutableStateOf(preferences.getBoolean("showPageBoundary", false)) }
     var singleFingerSwipe by remember { mutableStateOf(preferences.getBoolean("singleFingerSwipe", true)) }
     var horizontalPageSwipe by remember { mutableStateOf(preferences.getBoolean("horizontalPageSwipe", true)) }
-    var longPressSelectEnabled by remember { mutableStateOf(preferences.getBoolean("longPressSelectEnabled", false)) }
+    var longPressSelectEnabled by remember { mutableStateOf(preferences.getBoolean("fingerHold", true)) }
     var pinchToZoom by remember { mutableStateOf(preferences.getBoolean("pinchToZoom", true)) }
     var sheet by rememberSaveable { mutableStateOf<String?>(null) }
     val connectSheet = rememberConnectSheet()
@@ -216,6 +216,10 @@ internal fun NotebookEditor(
     var applyTemplateToAll by rememberSaveable { mutableStateOf(false) }
     var draft by rememberSaveable { mutableStateOf("") }
     var message by remember { mutableStateOf<String?>(null) }
+    /** Bare paper a finger is held on, whose menu shows. */
+    val held = remember { HoldMenuState() }
+    /** Where the note that is being added goes, when it was asked for there. */
+    var noteAt by remember { mutableStateOf<Offset?>(null) }
     // The user's own templates (the New note library) and what adds one; its dialogs are composed once, below.
     val ownFlow = rememberOwnTemplatesFlow(files) { message = it }
     var busy by remember { mutableStateOf<String?>(null) }
@@ -416,7 +420,7 @@ internal fun NotebookEditor(
     }
     LaunchedEffect(pinchToZoom) { preferences.edit().putBoolean("pinchToZoom", pinchToZoom).apply() }
     LaunchedEffect(horizontalPageSwipe, longPressSelectEnabled) {
-        preferences.edit().putBoolean("horizontalPageSwipe", horizontalPageSwipe).putBoolean("longPressSelectEnabled", longPressSelectEnabled).apply()
+        preferences.edit().putBoolean("horizontalPageSwipe", horizontalPageSwipe).putBoolean("fingerHold", longPressSelectEnabled).apply()
     }
     LaunchedEffect(toolbarTools) { preferences.edit().putStringSet("toolbarTools", toolbarTools).putBoolean("toolbarBlockToolsAdded", true).putBoolean("toolbarLaserAdded", true).putBoolean("toolbarAskAdded", true).putBoolean("toolbarPagesAdded", true).putBoolean("toolbarStudyAdded", true).putBoolean("toolbarStampsAdded", true).putBoolean("toolbarBeautifyAdded", true).putBoolean("toolbarHideAdded", true).apply() }
     LaunchedEffect(eraserMode, eraserWidth, eraseActiveLayerOnly, autoReturnToPen) {
@@ -1000,10 +1004,12 @@ internal fun NotebookEditor(
     }
     fun addStickyNote() {
         laser.endFor("sticky")
-        if (requireEditableLayer()) sheet = "add note"
+        noteAt = null; if (requireEditableLayer()) sheet = "add note"
     }
     fun addStickyNote(colour: Int, byHand: Boolean) {
         val middle = placeBlock(if (byHand) .36f else .3f, if (byHand) .6f else .85f)
+        val asked = noteAt; noteAt = null
+        if (asked != null) middle.offsetTo((asked.x - middle.width() / 2f).coerceIn(0f, (1f - middle.width()).coerceAtLeast(0f)), (asked.y - middle.height() / 2f).coerceIn(0f, (1f - middle.height()).coerceAtLeast(0f)))
         val view = canvas; val spanX = .5f / zoom.coerceAtLeast(.01f); val spanY = (view?.viewportSpanY ?: 1f) / 2f
         val shown = android.graphics.RectF(viewportCenterX - spanX, viewportCenterY - spanY, viewportCenterX + spanX, viewportCenterY + spanY)
         if (!notebook.infiniteCanvas || endlessPage) { shown.left = shown.left.coerceAtLeast(.02f); shown.right = shown.right.coerceAtMost(.98f); shown.top = shown.top.coerceAtLeast(.01f) }
@@ -1011,7 +1017,7 @@ internal fun NotebookEditor(
         fun box(left: Float, top: Float, right: Float, bottom: Float) = android.graphics.RectF(left, top, right, bottom).takeIf { android.graphics.RectF.intersects(it, shown) }
         val taken = page.strokes.mapNotNull { s -> s.bounds.let { box(it.left, it.top, it.right + .001f, it.bottom + .001f) } } + page.texts.mapNotNull { box(it.x, it.y - .02f, it.x + it.boxWidth, it.y + .03f * (1 + it.text.count { c -> c == '\n' })) } +
             page.images.filter { it.layerId != "template-page" }.mapNotNull { box(it.x, it.y, it.x + it.width, it.y + it.height) } + page.blocks.mapNotNull { box(it.x, it.y, it.x + it.width, it.y + it.height) }
-        val place = freePlace(middle, shown, taken)
+        val place = if (asked != null) middle else freePlace(middle, shown, taken)
         val note = newSticky(place.left, place.top, place.width(), place.height(), activeLayer, colour)
         addBlock(note)
         // Typed, it opens in its panel with the keyboard up. By hand, the pen writes on it at once, and it grows with the writing.
@@ -1112,12 +1118,13 @@ internal fun NotebookEditor(
             texts = page.texts.map { if (it.id == id && it.kind == "plain" && editableLayer(it.layerId)) it.copy(rotation = turned(it.rotation), flipX = it.flipX != flipX, flipY = it.flipY != flipY) else it },
             images = page.images.map { if (it.id == id && editableLayer(it.layerId)) it.copy(rotation = turned(it.rotation), flipX = it.flipX != flipX, flipY = it.flipY != flipY) else it }))
     }
-    fun paste() {
+    fun paste(at: Offset? = null) {
+        fun placed(copies: ObjectClipboard) = if (at == null) copies else copies.movedTo(at.x, at.y, bounded = !notebook.infiniteCanvas)
         canvas?.flushInput()
         val layer = page.layers.firstOrNull { it.id == activeLayer }
         if (layer?.locked == true || layer?.visible == false) { message = resources.getString(R.string.editor_error_choose_layer); return }
         if (!objectClipboard.isEmpty()) {
-            val copies = objectClipboard.pasted(activeLayer, frontUnderInk(), notebook.infiniteCanvas, endlessPage)
+            val copies = placed(objectClipboard.pasted(activeLayer, frontUnderInk(), notebook.infiniteCanvas, endlessPage))
             applyPage(page.copy(images = page.images + copies.images, texts = page.texts + copies.texts, strokes = page.strokes + copies.strokes, blocks = page.blocks + copies.blocks))
             // Several pieces stay together as a group; one is selected on its own, ready to move, resize or rotate.
             if (copies.size > 1) {
@@ -1134,9 +1141,21 @@ internal fun NotebookEditor(
         if (points.isEmpty()) return
         val dx = if (notebook.infiniteCanvas && !endlessPage) .03f else minOf(.03f, 1f - points.maxOf { it.x }).coerceAtLeast(0f)
         val dy = if (notebook.infiniteCanvas) .03f else minOf(.03f, 1f - points.maxOf { it.y }).coerceAtLeast(0f)
-        val copies = clipboard.map { it.copy(id = UUID.randomUUID().toString(), layerId = activeLayer, points = it.points.map { p -> p.copy(x = p.x + dx, y = p.y + dy) }) }
+        val copies = clipboard.map { it.copy(id = UUID.randomUUID().toString(), layerId = activeLayer, points = it.points.map { p -> p.copy(x = p.x + dx, y = p.y + dy) }) }.let { placed(ObjectClipboard(strokes = it)).strokes }
         applyPage(page.copy(strokes = page.strokes + copies)); selectedIds = copies.map { it.id }.toSet(); mode = CanvasMode.Lasso
     }
+    fun pasteCopied(at: Offset) {
+        if (!requireEditableLayer()) return
+        canvas?.flushInput()
+        val shape = canvas?.pageAspect?.takeIf { it > 0f } ?: 1.6f
+        val (words, picture) = readCopied(context)
+        if (picture != null) dropImage(picture, page.id, at, 1f / shape)
+        else if (words != null) page.pastedText(words, at, activeLayer, shape, InkText(text = "").color, notebook.infiniteCanvas).let { text ->
+            applyPage(page.copy(texts = page.texts + text)); selectedIds = emptySet(); canvas?.post { canvas?.selectObject(text.id, true) }
+        }
+    }
+    PageHoldMenu(held, clipboard.size + objectClipboard.size, page.outline.isNotBlank(), onPaste = { paste(it) }, onPasteCopied = ::pasteCopied,
+        onOutline = { pageAction(page.id, "outline") }, onSticky = { addStickyNote(); noteAt = it })
     val assist = rememberNoteAssist(web, files, NoteHost(note = { latestNotebook }, page = { page }, canvas = { canvas }, editable = ::editableLayer,
         layer = { if (requireEditableLayer()) activeLayer else null }, apply = ::applyPage,
         importPicture = { uri ->
@@ -1522,7 +1541,7 @@ internal fun NotebookEditor(
                 ToolToggle(stringResource(R.string.editor_touch_zoom), "", pinchToZoom, { pinchToZoom = it })
                 ToolToggle(stringResource(R.string.editor_swipe_pages), "", horizontalPageSwipe, { horizontalPageSwipe = it })
                 FingerTapSettings(penButtons, { penButtons = it })
-                ToolToggle(stringResource(R.string.editor_long_press_select), "", longPressSelectEnabled, { longPressSelectEnabled = it })
+                ToolToggle(stringResource(R.string.hold_setting), stringResource(R.string.hold_setting_detail), longPressSelectEnabled, { longPressSelectEnabled = it })
                 ToolToggle(stringResource(R.string.editor_hold_for_shapes), stringResource(R.string.editor_hold_for_shapes_detail), holdForShapes, { holdForShapes = it })
                 HoldGestureSettings(holds, holdForShapes) { holds = it }
                 ToolToggle(stringResource(R.string.editor_straight_highlighter), stringResource(R.string.editor_straight_highlighter_detail), straightHighlighter, { straightHighlighter = it })
@@ -2119,7 +2138,7 @@ internal fun NotebookEditor(
             undo = if (undoStack.isNotEmpty() || beside.undoes(false)) ::undo else null, redo = if (redoStack.isNotEmpty() || beside.redoes(false)) ::redo else null,
             onEraser = { laser.on = false; if (selectedBrush.eraser && mode == CanvasMode.Write) sheet = "eraser" else selectEraser() },
             scribbleSign = { ScribbleSign(scribble, undoStack.lastOrNull(), ::undo, tag = english.getString(R.string.editor_scribble_erase)) },
-            scribbling = scribble.on, on = if (toolsAtSide) railItems(all = true, signs = true).filter { it.active && it.id !in PageModes } else emptyList(),
+            scribbling = scribble.on && scribble.signed, on = if (toolsAtSide) railItems(all = true, signs = true).filter { it.active && it.id !in PageModes } else emptyList(),
             optionsIcon = when (mode) {
                 CanvasMode.Shape -> { { ShapeGlyph(shape, Modifier.size(22.dp, 20.dp), FolioColors.SageStrong) } }
                 CanvasMode.Lasso, CanvasMode.MoveSelection -> { { InkSymbol(InkIcon.Lasso, Modifier.size(20.dp), FolioColors.SageStrong) } }
@@ -2232,14 +2251,14 @@ internal fun NotebookEditor(
                                             selectedIds = if (model.id == page.id) selectedIds else emptySet(),
                                             onVerticalFingerScroll = ::scrollPages, onVerticalFingerScrollEnd = ::releaseScrollPull,
                                             pageSwipeEnabled = effectivePageLayout == "Single Page" && !notebook.infiniteCanvas && horizontalPageSwipe,
-                                            longPressSelectEnabled = longPressSelectEnabled && fingerDrawing,
+                                            longPressSelectEnabled = longPressSelectEnabled,
                                             onLongPressSelection = { isObject -> if (model.id == page.id) { mode = if (isObject) CanvasMode.Objects else CanvasMode.MoveSelection; sheet = null } },
                                             onEmbeddedAction = { item -> if (model.id == page.id) openEmbedded(item) },
                                             onHorizontalFingerSwipe = { delta ->
                                                 val destination = safeIndex + delta
                                                 if (destination in notebook.pages.indices) { canvas?.flushInput(); pageIndex = destination }
                                             },
-                                            onCanvas = { view -> view.onImageDrop = { uri, point, aspect -> dropImage(uri, model.id, point, aspect) }; if (model.id == page.id) { canvas = view; view.connectTo(connectSheet) } },
+                                            onCanvas = { view -> view.onHeldHere = { touchedPage = index; pageIndex = index }; view.hold.menu = held; view.onHeldPaper = held::open; view.onImageDrop = { uri, point, aspect -> dropImage(uri, model.id, point, aspect) }; if (model.id == page.id) { canvas = view; view.connectTo(connectSheet) } },
                                             onPageChange = { changed ->
                                                 if (model.id == page.id) applyPage(changed) else replacePage(changed)
                                                 if (model.id != page.id) { touchedPage = index; pageIndex = index }
@@ -2348,7 +2367,7 @@ internal fun NotebookEditor(
                                         view.unwritten = unwritten; view.spelling.marks = spellingMarks; view.spelling.onTap = assist::pick
                                         view.onPenDown = { if (FingerDrawing.penUsed(preferences)) { fingerDrawing = false; android.widget.Toast.makeText(context, R.string.pen_detected_finger_writing_off, android.widget.Toast.LENGTH_LONG).show() } }
                                         view.singlePageFingerSwipeEnabled = effectivePageLayout == "Single Page" && !notebook.infiniteCanvas && horizontalPageSwipe
-                                        view.longPressSelectEnabled = longPressSelectEnabled && fingerDrawing
+                                        view.hold.enabled = longPressSelectEnabled; view.hold.menu = held; view.onHeldPaper = held::open
                                         view.onLongPressSelection = { isObject ->
                                             mode = if (isObject) CanvasMode.Objects else CanvasMode.MoveSelection
                                             sheet = null
@@ -2803,7 +2822,7 @@ private fun NotebookPageCanvas(
                 view.spelling.marks = spelling; view.spelling.onTap = onSpellingTapped
                 view.twoFingerVerticalScroll = stackedCanvas
                 view.singlePageFingerSwipeEnabled = pageSwipeEnabled; view.onHorizontalFingerSwipe = onHorizontalFingerSwipe
-                view.longPressSelectEnabled = longPressSelectEnabled
+                view.hold.enabled = longPressSelectEnabled
                 view.onLongPressSelection = { isObject -> if (isActive) onLongPressSelection(isObject) }
                 view.onEmbeddedAction = { item -> if (isActive) onEmbeddedAction(item) }
                 view.onVerticalFingerScroll = onVerticalFingerScroll

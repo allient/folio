@@ -381,7 +381,7 @@ fun NotebookHome(
     BoxWithConstraints(Modifier.fillMaxSize().background(HomeBackground).onGloballyPositioned { rootOrigin = it.boundsInRoot().topLeft }) {
         // Asked of the window, not of the room left in it: the keyboard makes an upright screen wider than tall.
         val window = LocalWindowInfo.current.containerSize
-        val rail = maxWidth >= 600.dp && window.width > window.height
+        val rail = maxWidth >= 600.dp && (preferences.sideTabs || window.width > window.height)
         val tablet = maxWidth >= 600.dp
         val railShown = rail && screen in mainScreens
         val compactBar = maxWidth < 560.dp
@@ -417,7 +417,7 @@ fun NotebookHome(
         val density = LocalDensity.current
         val keyboard = WindowInsets.ime
         val typing by remember(density, keyboard) { derivedStateOf { keyboard.getBottom(density) > 0 } }
-        // An upright screen has its tabs in a bar at the bottom, a wide one in a rail at the side.
+        // An upright screen has its tabs in a bar at the bottom, a wide one (or any tablet, when asked) in a rail at the side.
         val bottomBar = !rail && !selecting && !typing && screen in mainScreens
         val bottomSpace = if (bottomBar) BottomBarHeight + 24.dp else 40.dp
         val barScroll = remember(density) { with(density) { BarOnScroll(24.dp.toPx(), 12.dp.toPx()) } }

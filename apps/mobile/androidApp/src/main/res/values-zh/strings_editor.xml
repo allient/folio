@@ -246,11 +246,11 @@
     <string name="editor_scribble_erase_detail">用钢笔在字迹上来回涂划</string>
     <string name="editor_scribble_on">涂划擦除已开启</string>
     <string name="editor_scribble_off">关闭</string>
+    <string name="editor_scribble_hide">隐藏此图标</string>
     <string name="editor_scribble_erased">已被涂划擦除</string>
     <string name="editor_scribble_erased_detail">涂划擦除已开启:用钢笔在内容上来回涂划会将其擦除。</string>
     <string name="editor_touch_zoom">触摸缩放</string>
     <string name="editor_swipe_pages">左右滑动翻页</string>
-    <string name="editor_long_press_select">长按选择</string>
     <string name="editor_customize_toolbar">自定义工具栏</string>
     <string name="editor_layout_single_page">单页</string>
     <string name="editor_layout_scroll">滚动</string>
@@ -548,4 +548,10 @@
     <string name="finger_taps_three">三指双击</string>
     <string name="editor_study_how">使用方法</string>
     <string name="review_remembered">%2$d 张中有 %1$d 张一次记住</string>
+    <string name="hold_paste_text">粘贴文本</string>
+    <string name="hold_paste_picture">粘贴图片</string>
+    <string name="hold_outline_add">添加到大纲</string>
+    <string name="hold_outline_change">更改大纲标题</string>
+    <string name="hold_setting">手指长按</string>
+    <string name="hold_setting_detail">选中手指下的内容；在空白纸面上会打开菜单。</string>
 </resources>

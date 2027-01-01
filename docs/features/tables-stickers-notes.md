@@ -81,3 +81,9 @@ An animated GIF inserted with **Image** has the same sign and moves until the cr
 Limits: a video file can have up to 128 MB, and every backup that holds the note takes it along. YouTube needs the internet, and some videos may only be watched on YouTube itself. On the desktop app, in the browser and on the iPad a video is its picture.
 
 Stored in the picture: `video` with the `path` of the file, or `link` with the address. Versions that do not know them show the picture.
+
+## Hold with a finger
+
+Keep a finger still on the page for a moment. On writing it selects the whole word; on a note, a text or a picture it selects that, with its bar. The pen keeps writing anywhere else, which lets the selection go. On bare paper a small menu opens: **Paste** (what was copied in Folio or in another app, where the finger is), **Add to outline** and **Sticky note**. The pen never opens it: a pen held still writes.
+
+It can be turned off in **Gestures → Hold with a finger**. On an infinite canvas holding bare paper still adds a pin.

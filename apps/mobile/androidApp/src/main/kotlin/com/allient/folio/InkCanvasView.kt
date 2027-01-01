@@ -153,7 +153,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
     }
     /** Drops whatever the current gesture was doing, unsaved. */
     private fun abortGesture() {
-        cancelLongPressPicker(); removeCallbacks(shapeHold); removeCallbacks(eraseHold)
+        removeCallbacks(shapeHold); removeCallbacks(eraseHold)
         pinPending = false; removeCallbacks(addPinRunnable)
         activePoints.clear(); ink.clearLive(); if (Build.VERSION.SDK_INT >= 29) frontInk?.cancelActive(); shapeStart = null; shapeEnd = null; lasso.clear(); movingSelection = false
         connect.cancel()
@@ -692,7 +692,6 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         if (hoverErasing) { hoverErasing = false; hoverStroke(event, MotionEvent.ACTION_UP) }
         endPenPan()
     }
-    var longPressSelectEnabled: Boolean = false
     var onLongPressSelection: ((Boolean) -> Unit)? = null
     var pinchToZoomEnabled: Boolean = true
     var singleFingerVerticalSwipe: Boolean = false
@@ -734,42 +733,59 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
     private var swipeTurnsBack = true
     private var swipeTurnsForward = true
     private var horizontalSwipeConsumed = false
-    private var longPressPickerPending = false
-    private var longPressPickerStart = Offset.Zero
-    private val longPressPickerRunnable = Runnable {
-        if (longPressPickerPending && longPressSelectEnabled && fingerDrawing && gestureMode == CanvasMode.Write) {
-            longPressPickerPending = false
-            activePoints.clear(); ink.clearLive()
-            if (Build.VERSION.SDK_INT >= 29) frontInk?.cancelActive()
-            activePointerId = MotionEvent.INVALID_POINTER_ID
-            horizontalSwipeTracking = false
-            val point = position(longPressPickerStart.x, longPressPickerStart.y)
-            selectedStrokeIds = emptySet(); onSelectionChanged(emptySet())
-            selectedObjectId = null; onObjectSelectionChanged(null, false)
-            gestureMode = CanvasMode.Objects
-            beginObjectDrag(point)
-            draggingObject = false; objectsBaseline = null; draggingBlock = false; resizingBlock = false; blocksBaseline = null
-            if (selectedObjectId != null || selectedBlockId != null) {
-                onLongPressSelection?.invoke(true)
-            } else {
-                val x = point.x * width; val y = point.y * documentHeight
-                val hitRadius = dp(28f) / zoomValue
-                val hit = strokes.asReversed().asSequence().filter { editable(it.layerId) }
-                    .mapNotNull { stroke ->
-                        val distance = stroke.points.minOfOrNull { sample -> hypot(x - sample.x * width, y - sample.y * documentHeight) } ?: Float.MAX_VALUE
-                        if (distance <= hitRadius + stroke.width * width / 1200f) stroke to distance else null
-                    }.minByOrNull { it.second }?.first
-                if (hit != null) {
-                    selectedStrokeIds = setOf(hit.id); onSelectionChanged(selectedStrokeIds)
-                    onLongPressSelection?.invoke(false)
+    /** A finger held still takes what is under it, or asks for the menu of the page ([HoldMenu.kt]). */
+    internal val hold = PageHold(this)
+    /** Called first, so the page that was held becomes the current one. */
+    var onHeldHere: () -> Unit = {}
+    internal var onHeldPaper: (HeldPlace) -> Unit = {}
+    /** Ink taken by a hold: the next touch beside it lets it go, and the tool works as usual. */
+    private var heldInk = false
+    private val selectsInPlace get() = mode == CanvasMode.Lasso || mode == CanvasMode.MoveSelection || (mode == CanvasMode.Write && !brush.eraser) || mode == CanvasMode.Shape
+    internal fun holdable(x: Float, y: Float) = (mode in FOLDING_MODES || mode == CanvasMode.Shape || mode == CanvasMode.Fill) && !studying && picks == null && !ruler.visible &&
+        selectedStrokeIds.isEmpty() && selectedObjectId == null && selectedBlockId == null && group == null && !penProximity.near(android.os.SystemClock.uptimeMillis()) &&
+        // Where a finger writes, one held to erase or erasing already has its own use.
+        !(fingerDrawing && mode == CanvasMode.Write && (brush.eraser || holdErases)) && position(x, y).let(::onPaper)
+    /** What a hold at ([x], [y]) does, or null for nothing. */
+    internal fun heldAt(x: Float, y: Float): (() -> Unit)? {
+        if (penProximity.near(android.os.SystemClock.uptimeMillis())) return null
+        val point = position(x, y); val item = objectAt(point.x * width, point.y * documentHeight) { !isPaper(it) }
+        val ink = if (item == null) inkUnder(point) else emptySet()
+        // The infinite canvas puts a pin where bare paper is held.
+        if (item == null && ink.isEmpty() && infiniteCanvas) return null
+        return {
+            onHeldHere()
+            // The page that becomes the current one is told about the selection only once it is.
+            postDelayed({
+                when {
+                    item is InkBlock -> { selectedBlockId = item.id; onBlockSelectionChanged(item.id) }
+                    item is InkText -> { selectedObjectId = item.id; selectedObjectIsText = true; onObjectSelectionChanged(item.id, true) }
+                    item is InkImage -> { selectedObjectId = item.id; selectedObjectIsText = false; onObjectSelectionChanged(item.id, false) }
+                    ink.isNotEmpty() -> { heldInk = true; selectedStrokeIds = ink; onSelectionChanged(ink) }
+                    else -> { val at = IntArray(2); getLocationInWindow(at); onHeldPaper(HeldPlace(point, Offset(at[0] + x, at[1] + y))) }
                 }
-            }
-            postInvalidateOnAnimation()
+                if ((item != null || ink.isNotEmpty()) && !selectsInPlace && mode != CanvasMode.Objects) onLongPressSelection?.invoke(item != null)
+                postInvalidateOnAnimation()
+            }, 80)
         }
     }
-    private fun cancelLongPressPicker() {
-        longPressPickerPending = false
-        removeCallbacks(longPressPickerRunnable)
+    /** A picture as large as the page is its paper (an imported page), not a thing on it. */
+    private fun isPaper(item: Any) = item is InkImage && item.width >= .9f && item.height >= .85f
+    private fun inkUnder(point: Offset): Set<String> {
+        val reach = dp(18f) / zoomValue; val x = point.x * width; val y = point.y * documentHeight; val tall = documentHeight / width.coerceAtLeast(1).toFloat()
+        val hit = strokeIndex.near(strokes, point.x, point.y, point.x, point.y, reach / width.coerceAtLeast(1) * maxOf(1f, 1f / tall) + strokeIndex.widest(strokes) / 600f).filter { editable(it.layerId) }
+            .mapNotNull { stroke -> distanceTo(stroke, x, y).let { if (it <= reach + stroke.width * width / 1200f) stroke to it else null } }.minByOrNull { it.second }?.first ?: return emptySet()
+        val line = writingStrokes(NotebookPage(strokes = strokeIndex.near(strokes, 0f, hit.bounds.top, 1f, hit.bounds.bottom, .06f).filter { editable(it.layerId) }))
+        return if (line.any { it.id == hit.id }) InkWord.around(hit, line, tall) else setOf(hit.id)
+    }
+    private fun distanceTo(stroke: InkStroke, x: Float, y: Float): Float {
+        val points = stroke.points; var best = points.firstOrNull()?.let { hypot(x - it.x * width, y - it.y * documentHeight) } ?: return Float.MAX_VALUE
+        for (i in 1 until points.size) {
+            if (stroke.engine == "shape-v1" && points[i].pressure == SolidPen.LIFT) continue
+            val ax = points[i - 1].x * width; val ay = points[i - 1].y * documentHeight; val bx = points[i].x * width - ax; val by = points[i].y * documentHeight - ay
+            val long = bx * bx + by * by; val t = if (long == 0f) 0f else (((x - ax) * bx + (y - ay) * by) / long).coerceIn(0f, 1f)
+            best = minOf(best, hypot(x - ax - bx * t, y - ay - by * t))
+        }
+        return best
     }
     var selectedStrokeIds: Set<String> = emptySet()
         set(value) { if (field != value) { field = value; postInvalidateOnAnimation() } }
@@ -897,7 +913,6 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
     private val addPinRunnable = Runnable {
         if (pinPending && infiniteCanvas) {
             pinPending = false
-            cancelLongPressPicker()
             activePoints.clear(); ink.clearLive(); if (Build.VERSION.SDK_INT >= 29) frontInk?.cancelActive()
             activePointerId = MotionEvent.INVALID_POINTER_ID
             onAddPin(position(pinStart.x, pinStart.y)); postInvalidateOnAnimation()
@@ -942,6 +957,17 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         selectedBlockId = id; onBlockSelectionChanged(id); invalidate()
     }
     /** Whether a touch lands on the selected object, its frame, handles or bar, so it is grabbed instead of drawn over. */
+    /** Where [action] stands in the bar of the selected ink, on the page. */
+    @androidx.annotation.VisibleForTesting internal fun inkAction(action: CanvasAction): Offset? = selectionBounds()?.let { selectionActionRects(it, strokeActions.size, strokeBarGap).getOrNull(strokeActions.indexOf(action)) }
+        ?.let { Offset(it.centerX() / width, it.centerY() / documentHeight) }
+    private var fingerOnSelection = false
+    private fun onSelected(x: Float, y: Float): Boolean {
+        if (!selectsInPlace && mode != CanvasMode.Objects) return false
+        if ((selectedObjectId != null || selectedBlockId != null) && hitsSelectedObject(x, y)) return true
+        val box = if (selectedStrokeIds.isEmpty()) null else selectionBounds(); if (box == null) return false
+        val reach = dp(20f) / zoomValue
+        return RectF(box).apply { inset(-reach, -reach) }.contains(x, y) || rotateKnob(box).let { hypot(x - it.x, y - it.y) <= reach } || selectionActionRects(box, strokeActions.size, strokeBarGap).any { it.contains(x, y) }
+    }
     private fun hitsSelectedObject(x: Float, y: Float): Boolean {
         val d = resources.displayMetrics.density / zoomValue
         blockContent.firstOrNull { it.id == selectedBlockId }?.let { block ->
@@ -1296,11 +1322,10 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         removeCallbacks(addPinRunnable)
         penPanning = false; hoverErasing = false
         endPageDrag(false)
-        cancelLongPressPicker()
         finishGesture()
         if (Build.VERSION.SDK_INT >= 29) frontInk?.detach()
         frontInk = null
-        video.stop()
+        video.stop(); hold.stop()
         cancelImageLoad?.invoke(); cancelImageLoad = null
         viewTreeObserver.removeOnPreDrawListener(watchPictures); sharp.release()
         strokeIndex.clear(); dragPlan = null
@@ -1543,6 +1568,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
             }
             return true
         }
+        if (hold.touch(event)) return true
         if (event.actionMasked == MotionEvent.ACTION_DOWN) palmGesture = !penTouching && penProximity.near(event.eventTime)
         penState?.let { if (shareGesture(it, event, penTouching)) return true }
         if (palmGesture && !penTouching) {
@@ -1555,7 +1581,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         if (spelling.touch(event) { if (selectedStrokeIds.isEmpty() && selectedObjectId == null && !(mode == CanvasMode.Write && isStylus(event.getToolType(0)))) position(event.x, event.y).let { spelling.at(it.x, it.y, width, documentHeight, zoomValue) } else null }) return true
         if (ruler.visible && handleRulerTouch(event)) { penState?.grabbed = true; return true }
         when (event.actionMasked) {
-            MotionEvent.ACTION_UP -> if (releaseTap != null) { releaseTap = null; selectedStrokeIds = emptySet(); onSelectionChanged(emptySet()) }
+            MotionEvent.ACTION_UP -> if (releaseTap != null) { releaseTap = null; heldInk = false; selectedStrokeIds = emptySet(); onSelectionChanged(emptySet()) }
             MotionEvent.ACTION_MOVE -> releaseTap?.let { if (hypot(event.x - it.x, event.y - it.y) > ViewConfiguration.get(context).scaledTouchSlop) releaseTap = null }
             else -> releaseTap = null
         }
@@ -1660,7 +1686,9 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         }
         val firstToolType = event.getToolType(0)
         val firstPointerIsMouse = firstToolType == MotionEvent.TOOL_TYPE_MOUSE
-        if (singleFingerVerticalSwipe && event.pointerCount == 1 && !isStylus(firstToolType) && !firstPointerIsMouse) {
+        // A finger that only scrolls still works what is selected: its buttons and handles, and dragging it.
+        if (event.actionMasked == MotionEvent.ACTION_DOWN) fingerOnSelection = position(event.x, event.y).let { onSelected(it.x * width, it.y * documentHeight) }
+        if (singleFingerVerticalSwipe && !fingerOnSelection && event.pointerCount == 1 && !isStylus(firstToolType) && !firstPointerIsMouse) {
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
                     fingerSwipeStartY = event.y; fingerSwipeLastY = event.y; fingerSwipeActive = false
@@ -1670,7 +1698,14 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
                     if (fingerSwipeActive && penState == null) onVerticalFingerScroll?.invoke(fingerSwipeLastY - event.y)
                     fingerSwipeLastY = event.y
                 }
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { if (fingerSwipeActive && penState == null) onVerticalFingerScrollEnd?.invoke(); fingerSwipeActive = false }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    // A tap beside what is selected lets it go.
+                    if (event.actionMasked == MotionEvent.ACTION_UP && !fingerSwipeActive && event.eventTime - event.downTime < ViewConfiguration.getLongPressTimeout()) {
+                        if (selectedObjectId != null || selectedBlockId != null) deselectObject()
+                        if (heldInk && selectedStrokeIds.isNotEmpty()) { heldInk = false; selectedStrokeIds = emptySet(); onSelectionChanged(emptySet()) }
+                    }
+                    if (fingerSwipeActive && penState == null) onVerticalFingerScrollEnd?.invoke(); fingerSwipeActive = false
+                }
             }
             return true
         }
@@ -1741,7 +1776,6 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         if (group != null && action != MotionEvent.ACTION_POINTER_DOWN && action != MotionEvent.ACTION_POINTER_UP && groupTouch(event, action, index)) return true
         when (action) {
             MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
-                cancelLongPressPicker()
                 if (action == MotionEvent.ACTION_POINTER_DOWN && !stylus) return true
                 // A finger still writing when the pen touches is the hand resting on the screen: its ink is dropped, not kept.
                 if (stylus && fingerStroke && activePointerId != MotionEvent.INVALID_POINTER_ID) {
@@ -1811,10 +1845,11 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
                 if (!stylus && (objectGrab || (selectionTool && selectedStrokeIds.isNotEmpty() && onSelection) || resizingSelection || rotatingSelection || stretchAxis != 0)) penState?.grabbed = true
                 val selectionDrag = !objectGrab && selectedStrokeIds.isNotEmpty() && selectionTool &&
                     (resizingSelection || rotatingSelection || stretchAxis != 0 || mode == CanvasMode.MoveSelection || onSelection)
+                if (heldInk && selectedStrokeIds.isNotEmpty() && !selectionDrag && mode == CanvasMode.Write && (stylus || mouse || fingerDrawing)) { heldInk = false; selectedStrokeIds = emptySet(); onSelectionChanged(emptySet()) }
                 // With finger writing off, one finger swipes the page in every tool where a finger can't draw anyway
                 // (the eraser, lasso, shapes and fill too), unless it is grabbing a selection or an object.
                 // A finger that does not draw still lets go of a shape or an arrow with a tap beside it.
-                if (!stylus && !mouse && !fingerDrawing && !selectionDrag && !objectGrab && selectionTool && (connector != null || connect.shape() != null))
+                if (!stylus && !mouse && !fingerDrawing && !selectionDrag && !objectGrab && selectionTool && (connector != null || connect.shape() != null || (heldInk && selectedStrokeIds.isNotEmpty())))
                     releaseTap = Offset(event.getX(index), event.getY(index))
                 val swipeMode = mode == CanvasMode.Write || ((mode == CanvasMode.Lasso || mode == CanvasMode.Shape || mode == CanvasMode.Fill) && !selectionDrag && !objectGrab)
                 val pageSwipeGesture = singlePageFingerSwipeEnabled && !fingerDrawing && swipeMode
@@ -1850,11 +1885,6 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
                 // never start an ink segment (even for taps or vertical drags).
                 if (horizontalSwipeTracking) return true
                 if (gestureMode == CanvasMode.Pan) return true
-                if (!pinPending && !holdErases && longPressSelectEnabled && fingerDrawing && !stylus && !mouse && event.pointerCount == 1 && gestureMode == CanvasMode.Write && !activeBrush.eraser) {
-                    longPressPickerPending = true
-                    longPressPickerStart = Offset(event.getX(index), event.getY(index))
-                    postDelayed(longPressPickerRunnable, ViewConfiguration.getLongPressTimeout().toLong())
-                }
                 if (gestureMode == CanvasMode.Objects) beginObjectDrag(lastPosition)
                 if (gestureMode == CanvasMode.Lasso || gestureMode == CanvasMode.MoveSelection) {
                     movingSelection = selectionDrag
@@ -1865,10 +1895,6 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
                     if (stylus) event.getAxisValue(MotionEvent.AXIS_TILT, index) else 0f)
             }
             MotionEvent.ACTION_MOVE -> {
-                if (longPressPickerPending) {
-                    val touchSlop = ViewConfiguration.get(context).scaledTouchSlop.toFloat()
-                    if (hypot(event.x - longPressPickerStart.x, event.y - longPressPickerStart.y) > touchSlop) cancelLongPressPicker()
-                }
                 val pointer = event.findPointerIndex(activePointerId)
                 if (pointer < 0) return true
                 if (horizontalSwipeTracking && !horizontalSwipeConsumed) {
@@ -1913,7 +1939,6 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
                     event.eventTime, if (isStylus(event.getToolType(pointer))) event.getAxisValue(MotionEvent.AXIS_TILT, pointer) else 0f)
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> if (event.getPointerId(index) == activePointerId) {
-                cancelLongPressPicker()
                 // ACTION_UP coordinates may jump while the pen leaves proximity; never append them.
                 finishGesture()
                 horizontalSwipeTracking = false; horizontalSwipeConsumed = false; endPageDrag(true)
@@ -2244,6 +2269,25 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         return if (selectedObjectIsText) texts.firstOrNull { it.id == selectedObjectId && layers.any { l -> l.id == it.layerId && l.visible } }?.let(::textBounds)
         else images.firstOrNull { it.id == selectedObjectId && layers.any { l -> l.id == it.layerId && l.visible } }?.let(::imageBounds)
     }
+    /** The text, picture, note or table at ([x], [y]) in page pixels. */
+    private fun objectAt(x: Float, y: Float, wanted: (Any) -> Boolean = { true }): Any? {
+        // Front to back, so the item on top of an overlap is the one picked.
+        for (layer in layers.asReversed().filter { it.visible && !it.locked }) {
+            val hit = frontToBack(layer.id).firstOrNull { item ->
+                wanted(item) && when (item) {
+                    is InkText -> {
+                        val local = if (item.kind == "plain") toObjectFrame(x, y, item.x * width, item.y * documentHeight, item.rotation, item.flipX, item.flipY) else Offset(x, y)
+                        textBounds(item).apply { inset(-8f, -8f) }.contains(local.x, local.y)
+                    }
+                    is InkImage -> { val b = imageBounds(item); val local = toObjectFrame(x, y, b.centerX(), b.centerY(), item.rotation, false, false); b.contains(local.x, local.y) }
+                    is InkBlock -> blockBounds(item).contains(x, y)
+                    else -> false
+                }
+            }
+            if (hit != null) return hit
+        }
+        return null
+    }
     private fun beginObjectDrag(point: Offset) {
         val x = point.x * width; val y = point.y * documentHeight
         blockTouch = point
@@ -2297,25 +2341,10 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
             }
         }
         selectedObjectId = null; selectedBlockId = null
-        // Front to back, so the item on top of an overlap is the one picked.
-        for (layer in layers.asReversed().filter { it.visible && !it.locked }) {
-            val hit = frontToBack(layer.id).firstOrNull { item ->
-                when (item) {
-                    is InkText -> {
-                        val local = if (item.kind == "plain") toObjectFrame(x, y, item.x * width, item.y * documentHeight, item.rotation, item.flipX, item.flipY) else Offset(x, y)
-                        textBounds(item).apply { inset(-8f, -8f) }.contains(local.x, local.y)
-                    }
-                    is InkImage -> { val b = imageBounds(item); val local = toObjectFrame(x, y, b.centerX(), b.centerY(), item.rotation, false, false); b.contains(local.x, local.y) }
-                    is InkBlock -> blockBounds(item).contains(x, y)
-                    else -> false
-                }
-            }
-            when (hit) {
-                is InkText -> { selectedObjectId = hit.id; selectedObjectIsText = true }
-                is InkImage -> { selectedObjectId = hit.id; selectedObjectIsText = false }
-                is InkBlock -> selectedBlockId = hit.id
-            }
-            if (hit != null) break
+        when (val hit = objectAt(x, y)) {
+            is InkText -> { selectedObjectId = hit.id; selectedObjectIsText = true }
+            is InkImage -> { selectedObjectId = hit.id; selectedObjectIsText = false }
+            is InkBlock -> selectedBlockId = hit.id
         }
         draggingObject = selectedObjectId != null
         onObjectSelectionChanged(selectedObjectId, selectedObjectIsText)
@@ -2424,7 +2453,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         if (!holdErases || activePointerId == MotionEvent.INVALID_POINTER_ID || gestureMode != CanvasMode.Write || activeBrush.eraser || activePoints.isEmpty()) return
         val start = activePoints.first(); val slop = ViewConfiguration.get(context).scaledTouchSlop
         if (activePoints.any { hypot((it.x - start.x) * width, (it.y - start.y) * documentHeight) * zoomValue > slop }) return
-        removeCallbacks(shapeHold); cancelLongPressPicker()
+        removeCallbacks(shapeHold)
         discardLiveStroke()
         activeBrush = brushes.first { it.eraser }; rulerSnapSide = 0
         lastEraserPoint = null; eraserCursor = lastPosition

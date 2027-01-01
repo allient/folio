@@ -950,10 +950,13 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
     /** A nearly straight highlighter mark as a straight one, points every few pixels so Ink draws it evenly (null when it is not one). */
     private fun straightHighlight(points: List<PointF>, pressures: List<Float>, brush: BrushStyle?): StraightMark? {
         if (!straightHighlighter || brush?.name != "Highlighter" || points.size < 3) return null
-        val line = recognizeShape(FloatArray(points.size * 2) { if (it % 2 == 0) points[it / 2].x else points[it / 2].y }, dp(16f))?.takeIf { it.size == 4 } ?: return null
+        // Points are fractions of the page; straightness and length are judged in pixels, as in a notebook (issue #61).
+        val page = bounds(); val wide = page.width(); val tall = page.height()
+        if (wide <= 0f || tall <= 0f) return null
+        val line = recognizeShape(FloatArray(points.size * 2) { if (it % 2 == 0) points[it / 2].x * wide else points[it / 2].y * tall }, dp(16f))?.takeIf { it.size == 4 } ?: return null
         val steps = (hypot(line[2] - line[0], line[3] - line[1]) / dp(4f)).toInt().coerceIn(1, 400)
         val pressure = pressures.average().toFloat()
-        return StraightMark(List(steps + 1) { i -> val f = i / steps.toFloat(); PointF(line[0] + (line[2] - line[0]) * f, line[1] + (line[3] - line[1]) * f) },
+        return StraightMark(List(steps + 1) { i -> val f = i / steps.toFloat(); PointF((line[0] + (line[2] - line[0]) * f) / wide, (line[1] + (line[3] - line[1]) * f) / tall) },
             List(steps + 1) { pressure }, List(steps + 1) { it * 4L }, brush)
     }
     private data class StraightMark(val points: List<PointF>, val pressures: List<Float>, val times: List<Long>, val brush: BrushStyle)

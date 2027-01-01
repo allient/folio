@@ -40,6 +40,9 @@ import kotlinx.coroutines.delay
 internal class ScribbleErase(private val preferences: SharedPreferences) {
     var on by mutableStateOf(preferences.getBoolean(ON, false))
         private set
+    /** Whether the bar says that it is on. Once hidden it stays so until the switch is turned on anew (issue #61). */
+    var signed by mutableStateOf(!preferences.getBoolean(UNSIGNED, false))
+        private set
     /** Something was just erased and the person has not been told about the switch yet. */
     var explaining by mutableStateOf(false)
         private set
@@ -47,10 +50,13 @@ internal class ScribbleErase(private val preferences: SharedPreferences) {
     fun turn(value: Boolean) {
         on = value
         if (!value) explaining = false
-        preferences.edit().putBoolean(ON, value).apply()
+        if (value) signed = true
+        preferences.edit().putBoolean(ON, value).putBoolean(UNSIGNED, !signed).apply()
     }
 
-    fun erased() { if (on && !preferences.getBoolean(EXPLAINED, false)) explaining = true }
+    fun hideSign() { signed = false; preferences.edit().putBoolean(UNSIGNED, true).apply() }
+
+    fun erased() { if (on && signed && !preferences.getBoolean(EXPLAINED, false)) explaining = true }
 
     /** Closes the explanation; with [understood] it does not come back. */
     fun close(understood: Boolean) {
@@ -60,6 +66,7 @@ internal class ScribbleErase(private val preferences: SharedPreferences) {
 
     companion object {
         const val ON = "scribbleErases"
+        const val UNSIGNED = "scribbleSignHidden"
         const val EXPLAINED = "scribbleExplained"
     }
 }
@@ -71,7 +78,7 @@ internal class ScribbleErase(private val preferences: SharedPreferences) {
  */
 @Composable
 internal fun ScribbleSign(scribble: ScribbleErase, edits: Any?, onUndo: () -> Unit, tag: String) {
-    if (!scribble.on) return
+    if (!scribble.on || !scribble.signed) return
     var menu by remember { mutableStateOf(false) }
     Box {
         InkToolButton(InkIcon.Scribble, stringResource(R.string.editor_scribble_on), { scribble.close(understood = true); menu = true }, tag = tag,
@@ -83,6 +90,7 @@ internal fun ScribbleSign(scribble: ScribbleErase, edits: Any?, onUndo: () -> Un
             }
             DropdownMenuItem({ Text(stringResource(R.string.editor_scribble_off), color = MaterialTheme.colorScheme.primary) },
                 { menu = false; scribble.turn(false) }, Modifier.testTag("scribble-off"))
+            DropdownMenuItem({ Text(stringResource(R.string.editor_scribble_hide)) }, { menu = false; scribble.hideSign() }, Modifier.testTag("scribble-hide"))
         }
         if (scribble.explaining) ScribbleNote(scribble, edits, onUndo)
     }

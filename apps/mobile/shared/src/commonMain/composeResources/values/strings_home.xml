@@ -340,6 +340,8 @@
     <string name="prefs_corners_sharp">Sharp</string>
     <string name="prefs_corners_rounded">Rounded</string>
     <string name="prefs_corners_soft">Soft</string>
+    <string name="prefs_side_tabs_title">Tabs at the side</string>
+    <string name="prefs_side_tabs_detail">Instead of the bar at the bottom when the tablet is upright.</string>
     <string name="prefs_view_title">Default view</string>
     <string name="prefs_view_detail">The library's Grid and List menu items change this too.</string>
     <string name="prefs_sort_title">Default sort</string>

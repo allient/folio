@@ -26,6 +26,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -279,6 +281,14 @@ internal fun PreferencesScreen(value: HomePreferences, onChange: (HomePreference
                     }
                 }
                 PreferenceGroup(stringResource(Res.string.prefs_group_library)) {
+                    // A phone has no room for tabs at its side.
+                    if (with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } >= 600.dp) {
+                        PreferenceRow(stringResource(Res.string.prefs_side_tabs_title), stringResource(Res.string.prefs_side_tabs_detail),
+                            Modifier.toggleable(value.sideTabs, role = Role.Switch) { onChange(value.copy(sideTabs = it)) }.testTag("pref-side-tabs")) {
+                            PreferenceSwitch(value.sideTabs) { onChange(value.copy(sideTabs = it)) }
+                        }
+                        PreferenceDivider()
+                    }
                     PreferenceRow(stringResource(Res.string.prefs_view_title), stringResource(Res.string.prefs_view_detail)) {
                         PreferenceSelect(listOf("grid" to stringResource(Res.string.home_view_grid), "list" to stringResource(Res.string.home_view_list)),
                             value.viewMode, "pref-view", "view") { onChange(value.copy(viewMode = it)) }

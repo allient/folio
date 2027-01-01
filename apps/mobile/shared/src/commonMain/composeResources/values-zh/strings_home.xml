@@ -324,6 +324,8 @@
     <string name="prefs_corners_sharp">直角</string>
     <string name="prefs_corners_rounded">圆角</string>
     <string name="prefs_corners_soft">柔和</string>
+    <string name="prefs_side_tabs_title">标签页放在侧边</string>
+    <string name="prefs_side_tabs_detail">平板竖放时，代替底部的导航栏。</string>
     <string name="prefs_view_title">默认视图</string>
     <string name="prefs_view_detail">资料库菜单中的“网格”和“列表”也会更改此设置。</string>
     <string name="prefs_sort_title">默认排序</string>
