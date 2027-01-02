@@ -49,6 +49,8 @@
     <string name="reader_brush_description">%1$s, %2$s. Tap again for pen settings</string>
     <string name="reader_eraser">Eraser</string>
     <string name="reader_undo">Undo</string>
+    <string name="reader_pages_hold">Hold a page to move it</string>
+    <string name="reader_pages_original">Original order</string>
     <string name="reader_redo">Redo</string>
     <string name="reader_gestures">Gestures</string>
     <string name="reader_notes">Notes</string>

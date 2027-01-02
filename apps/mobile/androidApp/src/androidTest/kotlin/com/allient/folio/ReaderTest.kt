@@ -96,6 +96,41 @@ class ReaderTest {
             store.deleteDocument(doc.id);assertTrue(store.annotations(doc.id).isEmpty())
         }
     }
+    /** The pages lie under two nodes, one of which gives its pages their size and turns them. */
+    @Test fun theExportedPdfHasThePagesInThePersonsOrder() {
+        com.tom_roush.pdfbox.android.PDFBoxResourceLoader.init(context)
+        fun name(of: String) = com.tom_roush.pdfbox.cos.COSName.getPDFName(of)
+        val source = File(directory, "nested.pdf")
+        com.tom_roush.pdfbox.pdmodel.PDDocument().use { book ->
+            repeat(4) { number ->
+                val page = com.tom_roush.pdfbox.pdmodel.PDPage(com.tom_roush.pdfbox.pdmodel.common.PDRectangle(300f, 400f)); book.addPage(page)
+                com.tom_roush.pdfbox.pdmodel.PDPageContentStream(book, page).use { it.beginText(); it.setFont(com.tom_roush.pdfbox.pdmodel.font.PDType1Font.HELVETICA, 20f); it.newLineAtOffset(40f, 300f); it.showText("File$number"); it.endText() }
+            }
+            val root = book.pages.cosObject; val sheets = (0..3).map { book.getPage(it).cosObject }
+            val node = com.tom_roush.pdfbox.cos.COSDictionary().apply {
+                setItem(name("Type"), name("Pages")); setItem(name("Parent"), root); setInt(name("Count"), 2); setInt(name("Rotate"), 90)
+                setItem(name("MediaBox"), com.tom_roush.pdfbox.pdmodel.common.PDRectangle(500f, 700f).cosArray)
+                setItem(name("Kids"), com.tom_roush.pdfbox.cos.COSArray().apply { add(sheets[2]); add(sheets[3]) })
+            }
+            sheets.drop(2).forEach { it.setItem(name("Parent"), node); it.removeItem(name("MediaBox")) }
+            root.setItem(name("Kids"), com.tom_roush.pdfbox.cos.COSArray().apply { add(sheets[0]); add(sheets[1]); add(node) })
+            book.save(source)
+        }
+        val bytes = source.readBytes()
+        val doc = ReaderDocument("ordered", "Ordered", format = "pdf", path = source.path, contentHash = "ordered", pageCount = 4, pageOrder = listOf(2, 0, 3, 1))
+        val output = ReaderExport.annotatedPdf(context, doc, listOf(ReaderAnnotation("n", doc.id, AnnotationKind.NOTE, "{\"page\":3}", "", "on the last", 0xFFFFD85A.toInt(), 1)), File(directory, "ordered.pdf"))
+        com.tom_roush.pdfbox.pdmodel.PDDocument.load(output).use { book ->
+            assertEquals(4, book.numberOfPages)
+            val words = (1..4).map { place -> com.tom_roush.pdfbox.text.PDFTextStripper().apply { startPage = place; endPage = place }.getText(book).filterNot(Char::isWhitespace) }
+            assertEquals(listOf("File2", "File0", "File3", "File1"), words)
+            assertEquals(listOf(90, 0, 90, 0), (0..3).map { book.getPage(it).rotation })
+            assertEquals(listOf(500f, 300f, 500f, 300f), (0..3).map { book.getPage(it).mediaBox.width })
+            assertEquals(listOf(0, 0, 1, 0), (0..3).map { book.getPage(it).annotations.size })
+        }
+        PdfReaderSession(output).use { assertEquals(4, it.pageCount) }
+        assertTrue("The book itself is untouched", bytes.contentEquals(source.readBytes()))
+    }
+
     @Test fun annotatedPdfRetainsTextAndStandardEditableHighlights()=runBlocking {
         val source=pdf();val original=source.readBytes()
         ReaderStore(context).use{store->

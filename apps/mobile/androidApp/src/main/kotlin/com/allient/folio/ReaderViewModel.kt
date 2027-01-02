@@ -115,6 +115,11 @@ internal class ReaderViewModel(application: Application) : AndroidViewModel(appl
                 .apply { for (mark in added) add(indexOfLast { it.createdAt <= mark.createdAt } + 1, mark) }
         }) { store.replaceAnnotations(removed, added) }
     }
+    /** Keeps the order the person put the pages of the open PDF in. */
+    fun reorder(order: com.allient.folio.reader.ReadingOrder) {
+        val id = current?.id ?: return
+        write(local = { it }) { store.document(id)?.let { store.saveDocument(it.copy(pageOrder = order.stored)) } }
+    }
     fun position(anchor: String, progress: Double) {
         val id = current?.id ?: return
         write(local = { it }) { store.updatePosition(id, anchor, progress) }

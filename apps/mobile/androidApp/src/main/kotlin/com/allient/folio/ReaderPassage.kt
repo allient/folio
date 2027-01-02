@@ -79,21 +79,21 @@ internal fun wordMark(passage: PdfSelection, documentId: String, mark: ReaderAnn
 
 /** What a link says on the bar, or null when what it opens is gone. */
 @Composable
-internal fun linkLabel(link: PassageLink, book: (String) -> String?, note: (String) -> String?): String = when (link) {
-    is PassageLink.Page -> stringResource(R.string.reader_page_number, link.page + 1)
+internal fun linkLabel(link: PassageLink, order: com.allient.folio.reader.ReadingOrder, book: (String) -> String?, note: (String) -> String?): String = when (link) {
+    is PassageLink.Page -> stringResource(R.string.reader_page_number, order.of(link.page) + 1)
     is PassageLink.Web -> siteName(link.address).ifEmpty { link.address }
     is PassageLink.Book -> book(link.id) ?: stringResource(R.string.reader_link_gone)
     is PassageLink.Note -> note(link.id) ?: stringResource(R.string.reader_link_gone)
 }
 
 @Composable
-internal fun LinkDialog(current: PassageLink?, pages: Int, books: List<Pair<String, String>>, notes: List<Pair<String, String>>, onLink: (PassageLink) -> Unit, onDismiss: () -> Unit) {
+internal fun LinkDialog(current: PassageLink?, order: com.allient.folio.reader.ReadingOrder, pages: Int, books: List<Pair<String, String>>, notes: List<Pair<String, String>>, onLink: (PassageLink) -> Unit, onDismiss: () -> Unit) {
     var tab by rememberSaveable { mutableStateOf(when (current) { is PassageLink.Web -> "web"; is PassageLink.Book -> "book"; is PassageLink.Note -> "note"; else -> "page" }) }
-    var number by rememberSaveable { mutableStateOf((current as? PassageLink.Page)?.let { "${it.page + 1}" }.orEmpty()) }
+    var number by rememberSaveable { mutableStateOf((current as? PassageLink.Page)?.let { "${order.of(it.page) + 1}" }.orEmpty()) }
     var address by rememberSaveable { mutableStateOf((current as? PassageLink.Web)?.address.orEmpty()) }
     var query by rememberSaveable { mutableStateOf("") }
     val target = when (tab) {
-        "page" -> number.toIntOrNull()?.takeIf { it in 1..pages }?.let { PassageLink.Page(it - 1) }
+        "page" -> number.toIntOrNull()?.takeIf { it in 1..pages }?.let { PassageLink.Page(order.at(it - 1)) }
         "web" -> webAddress(address)?.let(PassageLink::Web)
         else -> null
     }

@@ -49,6 +49,8 @@
     <string name="reader_brush_description">%1$s, %2$s. Touchez à nouveau pour les réglages du stylo</string>
     <string name="reader_eraser">Gomme</string>
     <string name="reader_undo">Annuler</string>
+    <string name="reader_pages_hold">Maintenez une page pour la déplacer</string>
+    <string name="reader_pages_original">Ordre d’origine</string>
     <string name="reader_redo">Rétablir</string>
     <string name="reader_gestures">Gestes</string>
     <string name="reader_notes">Notes</string>

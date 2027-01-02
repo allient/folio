@@ -70,7 +70,7 @@ internal class PageReorderState {
  */
 @Composable
 internal fun Modifier.pageReorder(state: PageReorderState, ids: List<String>, scroll: ScrollableState, beforeSwap: () -> Unit,
-    onMove: (String, Int) -> Unit): Modifier {
+    onMove: (String, Int) -> Unit, /** A page is held to drag it, for pages without grips; a tap opens it and a drag scrolls as ever. */ hold: Boolean = false): Modifier {
     val currentIds by rememberUpdatedState(ids)
     val currentBeforeSwap by rememberUpdatedState(beforeSwap)
     val currentOnMove by rememberUpdatedState(onMove)
@@ -109,8 +109,10 @@ internal fun Modifier.pageReorder(state: PageReorderState, ids: List<String>, sc
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                 val at = down.position + state.origin
-                val id = state.grips.entries.firstOrNull { it.value.contains(at) }?.key ?: return@awaitEachGesture
-                val slot = state.slots[id] ?: return@awaitEachGesture
+                val id = (if (hold) state.slots else state.grips).entries.firstOrNull { it.value.contains(at) }?.key ?: return@awaitEachGesture
+                if (hold && !held(down)) return@awaitEachGesture
+                // Scrolling may have moved the pages since the finger landed.
+                val slot = state.slots[id]?.takeIf { it.contains(at) } ?: return@awaitEachGesture
                 down.consume()
                 state.preview = currentIds
                 state.grab = at - slot.topLeft
@@ -136,6 +138,19 @@ internal fun Modifier.pageReorder(state: PageReorderState, ids: List<String>, sc
                 }
             }
         }
+}
+
+/** True when [down] stays where it landed until it counts as a long press; nothing is taken from it meanwhile. */
+private suspend fun androidx.compose.ui.input.pointer.AwaitPointerEventScope.held(down: androidx.compose.ui.input.pointer.PointerInputChange): Boolean {
+    val ended = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+        while (true) {
+            val event = awaitPointerEvent(PointerEventPass.Initial)
+            val change = event.changes.firstOrNull { it.id == down.id }
+            if (change == null || !change.pressed || event.changes.size > 1 || (change.position - down.position).getDistance() > viewConfiguration.touchSlop) break
+        }
+        true
+    }
+    return ended == null
 }
 
 /** One page of a reorderable grid or list: remembers its slot, and follows the finger while it is dragged. */

@@ -22,6 +22,8 @@ data class ReaderDocument(
     val createdAt: Long = 0,
     /** Soft delete: > 0 means the book is in Trash. Annotations and the original file are kept. */
     val deletedAt: Long = 0,
+    /** The pages of a PDF in the order the person put them, empty for the file's own ([ReadingOrder]). */
+    val pageOrder: List<Int> = emptyList(),
 )
 
 enum class AnnotationKind { HIGHLIGHT, UNDERLINE, INK, NOTE, BOOKMARK }

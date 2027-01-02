@@ -67,10 +67,10 @@ internal class PartsReading(private val settings: SharedPreferences, private val
     fun turn(session: PdfReaderSession, page: Int, crop: RectF?, forward: Boolean): Int {
         val steps = steps(session, page, crop)
         val next = steps.getOrNull(steps.indexOf(placeOn(page)) + if (forward) 1 else -1)
-        val other = page + if (forward) 1 else -1
+        val other = session.order.next(page, if (forward) 1 else -1)
         when {
             next != null -> places.part = PartPlace(page, next.part, next.window)
-            other in 0 until session.pageCount -> { places.part = if (forward) PartPlace(other) else PartPlace.lastOf(other); return other }
+            other != null -> { places.part = if (forward) PartPlace(other) else PartPlace.lastOf(other); return other }
         }
         return page
     }

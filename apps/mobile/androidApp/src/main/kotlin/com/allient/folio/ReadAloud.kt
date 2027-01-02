@@ -48,11 +48,14 @@ internal class SpokenLine(val text: String, val part: Int, val anchor: String? =
 internal interface SpokenBook {
     val language: String?
     suspend fun part(index: Int): List<SpokenLine>?
+    /** The part read [by] steps after [index]; one that [part] has nothing for past either end. */
+    fun next(index: Int, by: Int): Int = index + by
 }
 
-/** A PDF, page by page. A scanned page is recognized on the device first, as **Recognize scanned page** does. */
+/** A PDF, page by page, in the order the person put them. A scanned page is recognized on the device first, as **Recognize scanned page** does. */
 internal class SpokenPdf(private val session: PdfReaderSession) : SpokenBook {
     override val language: String? = null
+    override fun next(index: Int, by: Int) = session.order.next(index, by) ?: -1
     override suspend fun part(index: Int): List<SpokenLine>? {
         if (index !in 0 until session.pageCount) return null
         val lines = withContext(Dispatchers.IO) { session.sentences(index) }
@@ -142,7 +145,7 @@ internal class ReadAloud(context: Context, private val scope: CoroutineScope, /*
         job = scope.launch {
             if (!prepare(source, part)) return@launch
             val next = if (after.isEmpty()) 0 else source.part(part)?.let { found -> afterPassage(found.map { it.text }, after) to found.size }?.let { (at, size) -> if (at < size) at else -1 } ?: 0
-            if (next < 0) enter(part + 1, first = true) else enter(part, first = true, from = next)
+            if (next < 0) enter(source.next(part, 1), first = true) else enter(part, first = true, from = next)
         }
     }
 
@@ -162,7 +165,7 @@ internal class ReadAloud(context: Context, private val scope: CoroutineScope, /*
         engine = tts
         if (!ready.await()) { fail(Problem.NoVoice); return false }
         tts.setOnUtteranceProgressListener(listener)
-        val sample = if (source.language != null) "" else (part until part + 5).firstNotNullOfOrNull { source.part(it)?.takeIf { lines -> lines.isNotEmpty() } }
+        val sample = if (source.language != null) "" else generateSequence(part) { source.next(it, 1) }.take(5).firstNotNullOfOrNull { source.part(it)?.takeIf { lines -> lines.isNotEmpty() } }
             ?.joinToString(" ") { it.text }?.take(2000).orEmpty()
         val locale = Locale.forLanguageTag(source.language ?: detect(sample) ?: Locale.getDefault().toLanguageTag())
         found = locale
@@ -203,7 +206,7 @@ internal class ReadAloud(context: Context, private val scope: CoroutineScope, /*
             val found = source.part(index)
             if (found == null) { if (first && line == null) fail(Problem.NoText) else { pause(); if (!last && whole != null) passageRead = true; if (!last) at = lines.lastIndex.coerceAtLeast(0) }; return }
             if (found.isNotEmpty()) { lines = found; at = if (last) found.lastIndex else if (index == part) from.coerceIn(found.indices) else 0; break }
-            index += if (last) -1 else 1
+            index = source.next(index, if (last) -1 else 1)
         }
         speak()
     }
@@ -221,7 +224,7 @@ internal class ReadAloud(context: Context, private val scope: CoroutineScope, /*
         val part = lines.getOrNull(at)?.part ?: return
         if (at + by in lines.indices) { at += by; speak(); return }
         utterance++; engine?.stop(); job?.cancel()
-        job = scope.launch { enter(part + by, first = false, last = by < 0) }
+        job = scope.launch { enter((book ?: return@launch).next(part, by), first = false, last = by < 0) }
     }
 
     fun toggle() { if (playing) pause() else if (problem == null) { playing = true; speak() } }

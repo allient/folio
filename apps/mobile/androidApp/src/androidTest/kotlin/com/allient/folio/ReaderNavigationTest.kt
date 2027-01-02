@@ -91,6 +91,65 @@ class ReaderNavigationTest {
         click("reader-way-back"); at(4)
     }
 
+    private fun openPages() { if (!shown("reader-contents")) { tap(.5f, .5f); await("The bars show") { shown("reader-contents") } }; click("reader-contents"); click("reader-pages"); await("The pages show") { shown("reader-page-0") && shown("reader-page-3") }; Thread.sleep(700) }
+
+    /** The page is held first, which is what lifts it. */
+    private fun holdAndDrag(from: android.graphics.Rect, to: android.graphics.Rect) {
+        val down = SystemClock.uptimeMillis(); val x = from.exactCenterX(); val y = from.exactCenterY()
+        touch(MotionEvent.ACTION_DOWN, x, y, down); Thread.sleep(700)
+        for (i in 1..20) { Thread.sleep(20); touch(MotionEvent.ACTION_MOVE, x + (to.exactCenterX() - x) * i / 20, y + (to.exactCenterY() - y) * i / 20, down) }
+        Thread.sleep(300); picture("pages-held"); touch(MotionEvent.ACTION_UP, to.exactCenterX(), to.exactCenterY(), down); Thread.sleep(500)
+    }
+
+    @Test fun aPageHeldAndDraggedChangesItsPlace() = reading(paper()) { book ->
+        val store = ReaderStore(context)
+        try {
+            runBlocking { ReaderWrites.ordered { store.saveAnnotation(com.allient.folio.reader.ReaderAnnotation("order-mark", book.id, com.allient.folio.reader.AnnotationKind.NOTE, "{\"page\":3}", "", "on the fourth", 0, 1)) } }
+            fun kept() = store.document(book.id)!!.pageOrder
+            openPages()
+            val first = bounds("reader-page-0"); val fourth = bounds("reader-page-3")
+            drag(fourth.exactCenterX(), fourth.exactCenterY(), fourth.exactCenterX(), fourth.exactCenterY() - 60)
+            assertEquals("A drag without holding only scrolls", emptyList<Int>(), kept())
+            holdAndDrag(bounds("reader-page-3"), bounds("reader-page-0"))
+            await("It is kept") { kept().take(5) == listOf(3, 0, 1, 2, 4) }
+            assertEquals("The fourth page stands first", first.left, bounds("reader-page-3").left); picture("pages-moved")
+            click("action-close-contents"); at(2) // The page being read stays, and is the second now.
+            click("action-previous-page"); at(1)
+            assertEquals("The note stays on its page of the file", 3, store.annotations(book.id).single { it.id == "order-mark" }.page)
+            openPages(); click("reader-pages-original"); await("The file's order is back") { kept().isEmpty() }; await("And shown") { bounds("reader-page-0").left == first.left }
+            click("reader-pages-undo"); await("And that is undone") { kept().take(2) == listOf(3, 0) }
+        } finally { store.close() }
+    }
+
+    @Test fun theOrderOfThePagesIsFollowedInEveryView() {
+        // Kept before the reader opens, which writes down the place it is left at.
+        val store = ReaderStore(context); val book = runBlocking { store.importDocument(Uri.fromFile(paper())) }
+        try {
+            for (view in listOf("single", "scroll", "two")) {
+                settings.edit().putBoolean("pdfScroll", view == "scroll").putBoolean("pdfSpread", view == "two").commit()
+                runBlocking { ReaderWrites.ordered { store.saveDocument(store.document(book.id)!!.copy(locator = "{\"page\":2}", pageOrder = listOf(2, 0, 1) + (3..29))) } }
+                ActivityScenario.launch<ReaderActivity>(Intent(context, ReaderActivity::class.java).putExtra("documentId", book.id).putExtra("showReaderControls", true)).use { open ->
+                    at(1); Thread.sleep(1_000)
+                    fun shownNow() = sheets(open).let { if (view == "two") it else it.take(1) }
+                    assertEquals(view, if (view == "two") listOf(2, 0) else listOf(2), shownNow())
+                    // The arrow goes by pages, so two of them are two taps.
+                    repeat(if (view == "two") 2 else 1) { click("action-next-page"); at(2 + it) }; Thread.sleep(800)
+                    assertEquals("$view, turned", if (view == "two") listOf(1, 3) else listOf(0), shownNow())
+                }
+            }
+        } finally { runBlocking { ReaderWrites.ordered { store.deleteDocument(book.id) } }; store.close() }
+    }
+    /** The pages of the file on the screen, from the top and the left. */
+    private fun sheets(open: ActivityScenario<ReaderActivity>): List<Int> {
+        val found = mutableListOf<Triple<Int, Int, Int>>()
+        fun walk(view: android.view.View) {
+            if (view is PdfPageReaderView && view.isShown) { val at = IntArray(2); view.getLocationOnScreen(at); if (at[1] + view.height > 200) found += Triple(at[1], at[0], view.shownPage) }
+            (view as? android.view.ViewGroup)?.let { group -> repeat(group.childCount) { walk(group.getChildAt(it)) } }
+        }
+        open.onActivity { walk(it.window.decorView) }
+        return found.sortedWith(compareBy({ it.first }, { it.second })).map { it.third }
+    }
+
     // As in NeoReader: down the left column, down the right one, then the next page; the left side goes back the same way.
     @Test fun anArticleIsReadPartByPart() = reading(paper()) { book ->
         click("reader-format"); await("The row shows") { shown("reader-parts-article") }; picture("row")

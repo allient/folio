@@ -48,6 +48,8 @@
     <string name="reader_brush_description">%1$s, %2$s. Toque de novo para ver as configurações da caneta</string>
     <string name="reader_eraser">Borracha</string>
     <string name="reader_undo">Desfazer</string>
+    <string name="reader_pages_hold">Segure uma página para movê-la</string>
+    <string name="reader_pages_original">Ordem original</string>
     <string name="reader_redo">Refazer</string>
     <string name="reader_gestures">Gestos</string>
     <string name="reader_notes">Notas</string>

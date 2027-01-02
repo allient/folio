@@ -1,5 +1,7 @@
 package com.allient.folio
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import android.content.Context
 import android.graphics.*
@@ -74,6 +76,8 @@ internal class PdfReaderSession(file: File, password: String? = null) : Closeabl
         throw error
     }
     val pageCount = document.getPageCount().also { if (it <= 0) { document.close(); descriptor.close(); throw UserInputException(R.string.error_pdf_no_pages, "This PDF has no pages.") } }
+    /** The order the person put the pages in; everything else about a session names pages of the file. */
+    var order by androidx.compose.runtime.mutableStateOf(com.allient.folio.reader.ReadingOrder(pageCount))
     private var closed = false
     /**
      * A closed session ends the work that asked for it as a cancellation, not a crash: the reader or split pane can close
@@ -407,11 +411,11 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
         neighboursJob?.cancel()
         if (documentZoom || scrolling || width <= 0 || height <= 0) return
         val index = page
-        if (lastPrerendered >= 0 && index != lastPrerendered) turnDirection = if (index > lastPrerendered) 1 else -1
+        if (lastPrerendered >= 0 && index != lastPrerendered) turnDirection = if (current.order.of(index) > current.order.of(lastPrerendered)) 1 else -1
         lastPrerendered = index
         val adjustments = imageAdjustments
         // Two pages ahead and one behind, in the direction of the last turn (as the scrolling list does).
-        val order = listOf(index + turnDirection, index + 2 * turnDirection, index - turnDirection)
+        val order = listOf(turnDirection, 2 * turnDirection, -turnDirection).mapNotNull { current.order.next(index, it) }
         neighboursJob = scope.launch {
             current.retainAdjustments(adjustments)
             // Only as many pages as the cache holds together with this one: a page wider than usual (Fit Width) weighs about 12 MB,
@@ -419,7 +423,6 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
             val own = bitmap?.allocationByteCount?.toLong() ?: 0L
             var budget = PdfPageCache.sharp.maxBytes - own
             for (next in order) {
-                if (next !in 0 until current.pageCount) continue
                 ensureActive()
                 if (!PdfPageCache.memoryAllows(context)) return@launch
                 try {
@@ -1109,7 +1112,7 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
                 prerenderNeighbours()
                 textLines = withContext(Dispatchers.IO) { current.textLines(index) }
                 if (enlarged) { findLines(rendered); invalidate() }
-                contentDescription = "PDF page ${index+1}. ${if(textLines.isEmpty()) "Scanned page. Use Recognize text to enable highlighting." else "${textLines.size} text passages. Select a passage to annotate."}"
+                contentDescription = "PDF page ${current.order.of(index)+1}. ${if(textLines.isEmpty()) "Scanned page. Use Recognize text to enable highlighting." else "${textLines.size} text passages. Select a passage to annotate."}"
                 accessibility.invalidateRoot()
             } catch (cancelled: CancellationException) { throw cancelled }
             catch (error: Exception) { leaving = null; invalidate(); onError(error.userMessage(resources, R.string.error_reader_render_page)) }

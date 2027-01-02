@@ -48,6 +48,8 @@
     <string name="reader_brush_description">%1$s, %2$s. Toca de nuevo para ver los ajustes de la pluma</string>
     <string name="reader_eraser">Borrador</string>
     <string name="reader_undo">Deshacer</string>
+    <string name="reader_pages_hold">Mantén pulsada una página para moverla</string>
+    <string name="reader_pages_original">Orden original</string>
     <string name="reader_redo">Rehacer</string>
     <string name="reader_gestures">Gestos</string>
     <string name="reader_notes">Notas</string>

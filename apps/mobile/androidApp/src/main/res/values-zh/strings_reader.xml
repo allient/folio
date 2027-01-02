@@ -49,6 +49,8 @@
     <string name="reader_brush_description">%1$s，%2$s。再次点按可打开笔设置</string>
     <string name="reader_eraser">橡皮擦</string>
     <string name="reader_undo">撤销</string>
+    <string name="reader_pages_hold">按住页面可移动</string>
+    <string name="reader_pages_original">原始顺序</string>
     <string name="reader_redo">重做</string>
     <string name="reader_gestures">手势</string>
     <string name="reader_notes">笔记</string>

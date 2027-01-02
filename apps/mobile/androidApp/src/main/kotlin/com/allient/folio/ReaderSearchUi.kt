@@ -90,7 +90,7 @@ internal class BookSearch {
 }
 
 @Composable
-internal fun ColumnScope.BookSearchPanel(search: BookSearch, onSearch: () -> Unit, onOpen: (Int) -> Unit) {
+internal fun ColumnScope.BookSearchPanel(search: BookSearch, order: com.allient.folio.reader.ReadingOrder, onSearch: () -> Unit, onOpen: (Int) -> Unit) {
     OutlinedTextField(search.query, { if (it.isEmpty()) search.clear() else search.query = it }, Modifier.fillMaxWidth().testTag("reader-search-field"), label = { Text(stringResource(R.string.reader_search_document)) }, singleLine = true,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { onSearch() }),
         trailingIcon = {
@@ -117,7 +117,7 @@ internal fun ColumnScope.BookSearchPanel(search: BookSearch, onSearch: () -> Uni
                     withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, background = accent.copy(alpha = .2f))) { append(result.match) }
                     append(result.after)
                 }, Modifier.weight(1f), fontSize = 15.sp, lineHeight = 21.sp)
-                Text(if (result.page >= 0) "${result.page + 1}" else readerPercent(result.progress), Modifier.padding(start = 16.dp), fontSize = 14.sp,
+                Text(if (result.page >= 0) "${order.of(result.page) + 1}" else readerPercent(result.progress), Modifier.padding(start = 16.dp), fontSize = 14.sp,
                     fontWeight = if (index == search.open) FontWeight.SemiBold else FontWeight.Normal, color = if (index == search.open) accent else MaterialTheme.colorScheme.onSurfaceVariant)
             }
             HorizontalDivider()
@@ -148,7 +148,8 @@ internal suspend fun LazyListState.showLine(page: Int, top: Float) {
 
 /** The search of a PDF, page after page. */
 internal suspend fun findInPdf(session: PdfReaderSession, query: String, onFound: (List<ReaderSearchResult>) -> Boolean) {
-    for (page in 0 until session.pageCount) {
+    for (place in 0 until session.pageCount) {
+        val page = session.order.at(place)
         currentCoroutineContext().ensureActive()
         if (!onFound(withContext(Dispatchers.IO) { session.searchPage(page, query) })) return
     }

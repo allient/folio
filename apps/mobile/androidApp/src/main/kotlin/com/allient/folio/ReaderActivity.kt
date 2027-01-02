@@ -139,7 +139,7 @@ class ReaderActivity : AppCompatActivity() {
                 val document = requireNotNull(model.current) { getString(R.string.reader_error_not_in_library) }
                 check(File(document.path).isFile) { getString(R.string.reader_error_file_missing) }
                 if (document.format == "pdf") {
-                    pdf = withContext(Dispatchers.IO) { PdfReaderSession(File(document.path)) }
+                    pdf = withContext(Dispatchers.IO) { PdfReaderSession(File(document.path)) }.also { it.order = ReadingOrder(it.pageCount, document.pageOrder) }
                     pdfContents = withContext(Dispatchers.IO) {
                         try { pdf!!.contents({ getString(R.string.reader_page_number, it) }, getString(R.string.reader_section)) }
                         catch (cancelled: CancellationException) { throw cancelled }
@@ -227,6 +227,8 @@ class ReaderActivity : AppCompatActivity() {
     }
     /** Remembers where the person is before a jump, for the way back. Turning pages is no jump. */
     private fun leavePlace() { currentAnchor()?.let { model.places.leave(model.current?.id, it) } }
+    /** Where the pages of the open PDF stand for the person; [page] is always the page of the file. */
+    private val order get() = pdf?.order ?: ReadingOrder(0)
     private fun goToPage(target: Int) {
         val next = target.coerceIn(0, (pdf?.pageCount ?: return) - 1)
         if (next != page) { leavePlace(); page = next }
@@ -240,7 +242,7 @@ class ReaderActivity : AppCompatActivity() {
     }
     /** A place on the trail in a word: its page, or how much of an EPUB lies before it. */
     private fun placeLabel(place: String?): String? = place?.let { JSONObject(it) }?.let { json ->
-        if (pdf != null) "${json.optInt("page") + 1}"
+        if (pdf != null) "${order.of(json.optInt("page")) + 1}"
         else Locator.fromJSON(json)?.locations?.let { readerPercent(epubFraction(it.totalProgression, it.progression)) }
     }
     @Composable private fun ReaderContent(web: WebPanelState) {
@@ -436,13 +438,13 @@ class ReaderActivity : AppCompatActivity() {
             val session = pdf ?: return
             val alone = !partsOn && !(pdfSpread && tool == "Read")
             // An enlarged page is read to its end first, and the page before opens at its last screen.
-            if (alone && !pdfList) { if (screens.step(page, forward)) return; if (!forward && page > 0) screens.open(page - 1, Landing.End) }
+            if (alone && !pdfList) { if (screens.step(page, forward)) return; if (!forward) order.next(page, -1)?.let { screens.open(it, Landing.End) } }
             val list = pdfListHolder[0]
             if (pdfList && list != null) { scope.launch {
-                if (!list.scrollScreen(page, forward, ReaderChromeBands.STATUS_DP * resources.displayMetrics.density)) page = (page + if (forward) 1 else -1).coerceIn(0, session.pageCount - 1)
+                if (!list.scrollScreen(order.of(page), forward, ReaderChromeBands.STATUS_DP * resources.displayMetrics.density)) page = order.turn(page, if (forward) 1 else -1)
             }; return }
-            page = if (partsOn) byParts.turn(session, page, cropRect, forward) else if (pdfSpread && tool == "Read") Spreads(session.pageCount, pdfCover).turn(page, forward)
-                else (page + if (forward) 1 else -1).coerceIn(0, session.pageCount - 1)
+            page = if (partsOn) byParts.turn(session, page, cropRect, forward) else if (pdfSpread && tool == "Read") order.at(Spreads(session.pageCount, pdfCover).turn(order.of(page), forward))
+                else order.turn(page, if (forward) 1 else -1)
         }
         // A note opened by a link stands beside the book without becoming the book's own notebook.
         var linkedNote by rememberSaveable { mutableStateOf<String?>(null) }
@@ -454,7 +456,7 @@ class ReaderActivity : AppCompatActivity() {
         val search = model.search.also { intent.getStringExtra("documentId")?.let(it::use) }
         var jumpDialog by rememberSaveable { mutableStateOf(false) }
         var pageDraft by rememberSaveable { mutableStateOf("") }
-        var scrubPage by remember { mutableFloatStateOf(page.toFloat()) }
+        var scrubPage by remember { mutableFloatStateOf(order.of(page).toFloat()) }
         // EPUB progress slider: the book's reading positions (about one per screen of text), read once off the main thread.
         var epubScrub by remember { mutableFloatStateOf(epubProgress.toFloat()) }
         var epubScrubbing by remember { mutableStateOf(false) }
@@ -521,7 +523,7 @@ class ReaderActivity : AppCompatActivity() {
             val source = doc ?: return
             scope.launch {
                 snapshotFlow { notebookRepository.loading }.first { !it }
-                val pageReference = if (pdf != null) getString(R.string.reader_split_context_pdf, page + 1)
+                val pageReference = if (pdf != null) getString(R.string.reader_split_context_pdf, order.of(page) + 1)
                     else getString(R.string.reader_split_context_epub, readerPercent(epubProgress))
                 val contextLine = getString(R.string.reader_split_context_line, source.title, pageReference)
                 fun contextPage() = NotebookPage(texts=buildList {
@@ -554,7 +556,7 @@ class ReaderActivity : AppCompatActivity() {
         val bookmark = currentAnchor()?.let { anchor -> model.annotations.firstOrNull { it.kind == AnnotationKind.BOOKMARK && it.anchor == anchor } }
         fun toggleBookmark() {
             if (bookmark != null) model.remove(bookmark)
-            else currentAnchor()?.let { model.annotate(AnnotationKind.BOOKMARK, it, note = if (pdf != null) getString(R.string.reader_page_number, page + 1) else nav?.currentLocator?.value?.title.orEmpty()) }
+            else currentAnchor()?.let { model.annotate(AnnotationKind.BOOKMARK, it, note = if (pdf != null) getString(R.string.reader_page_number, order.of(page) + 1) else nav?.currentLocator?.value?.title.orEmpty()) }
         }
         LaunchedEffect(nav) {
             if (nav != null) {
@@ -565,9 +567,9 @@ class ReaderActivity : AppCompatActivity() {
                 }
             }
         }
-        LaunchedEffect(page,pdf) {
-            scrubPage = page.toFloat()
-            pdf?.let { model.position(JSONObject().put("page",page).toString(), if (it.pageCount <= 1) 1.0 else page.toDouble() / (it.pageCount - 1)) }
+        LaunchedEffect(page,pdf,pdf?.order) {
+            scrubPage = order.of(page).toFloat()
+            pdf?.let { model.position(JSONObject().put("page",page).toString(), it.order.progress(page)) }
         }
         LaunchedEffect(nav, model.annotations, passage.openCovers) {
             val marks = model.annotations.filter { it.kind == AnnotationKind.HIGHLIGHT || it.kind == AnnotationKind.UNDERLINE }
@@ -655,7 +657,7 @@ class ReaderActivity : AppCompatActivity() {
                             "pdf" -> ReaderExport.annotatedPdf(this@ReaderActivity, doc, notes, File(dir,"$name (annotated).pdf"))
                             "adjusted" -> {
                                 // Marks first (the annotated copy), then every page drawn through the reader's adjustments.
-                                val marked = if (notes.any { it.kind != AnnotationKind.BOOKMARK }) ReaderExport.annotatedPdf(this@ReaderActivity, doc, notes, File(dir,"$name (marked).pdf")) else File(doc.path)
+                                val marked = if (notes.any { it.kind != AnnotationKind.BOOKMARK } || doc.pageOrder.isNotEmpty()) ReaderExport.annotatedPdf(this@ReaderActivity, doc, notes, File(dir,"$name (marked).pdf")) else File(doc.path)
                                 try { ReaderAdjustedExport.render(marked, imageAdjustments, pdfContrast, pdfBrightness, pdfEnhancement, File(dir,"$name (adjusted).pdf")) { done, total -> exportProgress = done to total } }
                                 finally { if (marked.path != doc.path) marked.delete() }
                             }
@@ -679,7 +681,7 @@ class ReaderActivity : AppCompatActivity() {
                     val count = session.recognize(index)
                     tool = "Select"
                     chromeVisible = true
-                    readerNotice = if (count > 0) resources.getQuantityString(R.plurals.reader_ocr_recognized, count, count, index + 1) else getString(R.string.reader_ocr_none)
+                    readerNotice = if (count > 0) resources.getQuantityString(R.plurals.reader_ocr_recognized, count, count, order.of(index) + 1) else getString(R.string.reader_ocr_none)
                 } catch (cancelled: CancellationException) { throw cancelled }
                 catch (error: Exception) { model.error = error.userMessage(resources, R.string.reader_error_ocr) }
                 finally { recognizing = false; panel = null }
@@ -770,7 +772,7 @@ class ReaderActivity : AppCompatActivity() {
                                 selected = null
                             }
                             // Two pages are one to the person: the middle is where they meet, not the middle of each.
-                            val right = pdfSpread && Spreads(session.pageCount, pdfCover).pages(Spreads(session.pageCount, pdfCover).of(index)).indexOf(index) == if (pdfRtl) 0 else 1
+                            val right = pdfSpread && Spreads(session.pageCount, pdfCover).let { it.pages(it.of(order.of(index))) }.indexOf(order.of(index)) == if (pdfRtl) 0 else 1
                             view.onPageTap = { x, y, width, height ->
                                 if (pdfSpread) handlePageTap(if (right) x + width else x, y, width * 2, height) else handlePageTap(x, y, width, height)
                             }
@@ -805,16 +807,16 @@ class ReaderActivity : AppCompatActivity() {
                             val spreads = Spreads(session.pageCount, pdfCover)
                             val tapAt by rememberUpdatedState { x: Float, y: Float, width: Float, height: Float -> handlePageTap(x, y, width, height) }
                             key(pdfCover) {
-                            val pager = rememberPagerState(initialPage = spreads.of(page), pageCount = { spreads.count })
-                            LaunchedEffect(pager) { snapshotFlow { pager.currentPage }.collect { page = spreads.first(it) } }
-                            LaunchedEffect(page) { if (pager.currentPage != spreads.of(page)) pager.scrollToPage(spreads.of(page)) }
+                            val pager = rememberPagerState(initialPage = spreads.of(order.of(page)), pageCount = { spreads.count })
+                            LaunchedEffect(pager) { snapshotFlow { pager.currentPage }.collect { page = order.at(spreads.first(it)) } }
+                            LaunchedEffect(page, session.order) { if (pager.currentPage != spreads.of(order.of(page))) pager.scrollToPage(spreads.of(order.of(page))) }
                             HorizontalPager(pager, Modifier.fillMaxSize(), reverseLayout = pdfRtl, userScrollEnabled = gestures.slide) { spread ->
                                 val fold = MaterialTheme.colorScheme.outlineVariant
                                 // The line where the pages meet is drawn over them: a gap there took no taps.
                                 Row(Modifier.fillMaxSize().drawWithContent { drawContent(); drawLine(fold, androidx.compose.ui.geometry.Offset(size.width / 2, 0f), androidx.compose.ui.geometry.Offset(size.width / 2, size.height), 1.dp.toPx()) }) {
                                     val pair = spreads.pages(spread).let { if (pdfRtl) it.reversed() else it }
-                                    pair.forEachIndexed { side, index ->
-                                        if (index != null) PdfPage(index, Modifier.weight(1f).fillMaxHeight())
+                                    pair.forEachIndexed { side, place ->
+                                        if (place != null) PdfPage(order.at(place), Modifier.weight(1f).fillMaxHeight())
                                         // The empty place beside a cover or the last page takes taps as a page does.
                                         else Spacer(Modifier.weight(1f).fillMaxHeight().pointerInput(spread, side) {
                                             detectTapGestures { tapAt(it.x + side * size.width, it.y, size.width * 2f, size.height.toFloat()) }
@@ -826,24 +828,24 @@ class ReaderActivity : AppCompatActivity() {
                         } else if (pdfList && !measureWholePage(session, page, zoomState, paneWidth, paneHeight - pageTop) { pdfLiveZoom = pdfZoom }) {
                             // The first page's shape is a moment away: nothing is drawn at a zoom that would change at once.
                         } else if (pdfList) {
-                            val listState = rememberLazyListState(page, listOffset[0].coerceAtLeast(0))
-                            LaunchedEffect(listState) { if (listOffset[0] < 0) listState.scrollToItem(page, listOffset[0]); listOffset[0] = 0 }
+                            val listState = rememberLazyListState(order.of(page), listOffset[0].coerceAtLeast(0))
+                            LaunchedEffect(listState) { if (listOffset[0] < 0) listState.scrollToItem(order.of(page), listOffset[0]); listOffset[0] = 0 }
                             pdfListHolder[0] = listState
                             var fastScrolling by remember { mutableStateOf(false) }
-                            fun mostVisiblePage(): Int {
+                            fun mostVisiblePlace(): Int {
                                 val layout = listState.layoutInfo
                                 return layout.visibleItemsInfo.maxByOrNull { item ->
                                     (minOf(item.offset + item.size, layout.viewportEndOffset) - maxOf(item.offset, layout.viewportStartOffset)).coerceAtLeast(0)
                                 }?.index ?: listState.firstVisibleItemIndex
                             }
                             LaunchedEffect(listState) {
-                                snapshotFlow { mostVisiblePage() }.collect { page = it }
+                                snapshotFlow { mostVisiblePlace() }.collect { page = order.at(it) }
                             }
                             LaunchedEffect(listState) {
-                                snapshotFlow { listState.layoutInfo.visibleItemsInfo.map { it.index } }.collect { pagesOnScreen = it }
+                                snapshotFlow { listState.layoutInfo.visibleItemsInfo.map { order.at(it.index) } }.collect { pagesOnScreen = it }
                             }
-                            LaunchedEffect(page) {
-                                if (!fastScrolling && page != mostVisiblePage()) listState.scrollToItem(page)
+                            LaunchedEffect(page, session.order) {
+                                if (!fastScrolling && order.of(page) != mostVisiblePlace()) listState.scrollToItem(order.of(page))
                             }
                             val density = androidx.compose.ui.platform.LocalDensity.current
                             // Zoom buttons (a pinch has already moved pdfLiveZoom): every page grows by the same ratio, so keep the
@@ -912,9 +914,10 @@ class ReaderActivity : AppCompatActivity() {
                                     pdfPanX = (pdfPanX + dx).coerceIn(-limit, limit)
                                     limit > 0f
                                 },
-                                onTurn = { forward -> page = (page + if (forward != pdfRtl) 1 else -1).coerceIn(0, session.pageCount - 1) }
+                                onTurn = { forward -> page = order.turn(page, if (forward != pdfRtl) 1 else -1) }
                             )), state = listState, userScrollEnabled = gestures.slide && tool == "Read") {
-                                items(session.pageCount) { index ->
+                                items(session.pageCount) { place ->
+                                    val index = order.at(place)
                                     var ratio by remember(session, index) { mutableFloatStateOf(session.knownAspect(index) ?: .707f) }
                                     // With Fit Width the page is trimmed to its content and scaled up to the width: the slot must be as tall as that.
                                     var fitted by remember(session, index, pdfContentFit, pdfFitWidth) { mutableStateOf(if (pdfContentFit && pdfFitWidth && cropRect == null) session.knownContentBounds(index) else null) }
@@ -932,7 +935,7 @@ class ReaderActivity : AppCompatActivity() {
                                     } ?: (paneWidth / ratio)
                                     // A sideways drag on a zoomed page pans every page.
                                     // A thin dashed line marks where one page ends: darker grey on a light page, lighter on a dark one (it lies over the page, so it follows the page theme, not the app theme).
-                                    val lastPage = index == session.pageCount - 1
+                                    val lastPage = place == session.pageCount - 1
                                     PdfPage(index, Modifier.fillMaxWidth().height(baseHeight * pdfLiveZoom).drawWithContent {
                                         drawContent()
                                         if (!lastPage) drawLine(if (nightPages) androidx.compose.ui.graphics.Color(0xFFB0B0B0).copy(alpha = .45f) else androidx.compose.ui.graphics.Color(0xFF606060).copy(alpha = .5f), androidx.compose.ui.geometry.Offset(0f, size.height - .5.dp.toPx()),
@@ -1065,7 +1068,7 @@ class ReaderActivity : AppCompatActivity() {
             SearchFollower(search, page, { page = it }, if (pdfScroll) pdfListHolder else arrayOfNulls(1), byParts.takeIf { partsOn }, cropRect, screens.takeUnless { pdfList || pdfSpread || partsOn })
             if (!chromeVisible && showProgress && selected == null) {
                 ReaderStatusLine(
-                    position = if (pdf != null) "${page + 1}/${pdf!!.pageCount}" + (if (partsOn) byParts.step(pdf!!, page, cropRect)?.let { " (${it.second})" }.orEmpty() else "") else readerPercent(epubProgress),
+                    position = if (pdf != null) "${order.of(page) + 1}/${pdf!!.pageCount}" + (if (partsOn) byParts.step(pdf!!, page, cropRect)?.let { " (${it.second})" }.orEmpty() else "") else readerPercent(epubProgress),
                     // The chapter title never swaps for a "Saving…" label: that flickered after every stroke.
                     chapter = (activeChapter?.title ?: currentLocator?.title).orEmpty().takeUnless { it == doc?.title }.orEmpty(),
                     modifier = Modifier.align(Alignment.BottomCenter),
@@ -1137,7 +1140,7 @@ class ReaderActivity : AppCompatActivity() {
                         if (next == null) finish() else switchBook(next.id)
                     }
                 })
-            }) else null, { finish() }, if (pdf != null && (drawing || !compactReader)) page else -1, pdf?.pageCount ?: 0, { page = it.coerceIn(0, (pdf?.pageCount ?: 1) - 1) }, { pageDraft = (page + 1).toString(); jumpDialog = true },
+            }) else null, { finish() }, if (pdf != null && (drawing || !compactReader)) order.of(page) else -1, pdf?.pageCount ?: 0, { page = order.at(it.coerceIn(0, (pdf?.pageCount ?: 1) - 1)) }, { pageDraft = (order.of(page) + 1).toString(); jumpDialog = true },
                 onTitle = { panel = "Books" }, marked = if ("Bookmark" in hiddenBarTools) null else bookmark != null, canMark = currentAnchor() != null, onMark = { toggleBookmark() },
                 // EPUBs have no ink: their notes entry opens the highlights and notes list.
                 onNotes = if (pdf == null) ({ panel = "Annotations" }) else null,
@@ -1296,7 +1299,7 @@ class ReaderActivity : AppCompatActivity() {
                                 toolbarDrag = draggedToolbarPosition(toolbarGeometry.base, next, toolbarGeometry.window, toolbarGeometry.toolbar, margin) - toolbarGeometry.base
                             },
                             onDismiss = { leave() }, note = mark?.note.orEmpty(),
-                            linkLabel = link?.let { target -> linkLabel(target, { id -> model.documents.firstOrNull { it.id == id && it.deletedAt == 0L }?.title }, { id -> notebookRepository.notebooks.firstOrNull { it.id == id && it.deletedAt == 0L }?.title }) },
+                            linkLabel = link?.let { target -> linkLabel(target, order, { id -> model.documents.firstOrNull { it.id == id && it.deletedAt == 0L }?.title }, { id -> notebookRepository.notebooks.firstOrNull { it.id == id && it.deletedAt == 0L }?.title }) },
                             onOpenLink = { link?.let(::openLink) },
                             onUnlink = { mark?.let { put(marked(selection, it.documentId, it, it.markStyle ?: MarkStyle.Highlight, it.color, link = null)) } },
                         )
@@ -1530,12 +1533,12 @@ class ReaderActivity : AppCompatActivity() {
             Box(Modifier.background(MaterialTheme.colorScheme.surface)) {
                 ReaderFootBar((activeChapter?.title ?: currentLocator?.title).orEmpty(), { contentsTab = "TOC"; readerTab = "Contents" }, readerTab, if (pdf != null) scrubPage.roundToInt().toFloat() else 0f, pdf?.pageCount ?: 0, if (pdf == null) (if (epubScrubbing) epubScrub else epubProgress.toFloat()) else null,
                     // While the slider is dragged the number follows the finger; the page itself changes when it is let go.
-                    onScrub = { scrubPage = it }, onScrubbed = { goToPage(scrubPage.roundToInt()) },
+                    onScrub = { scrubPage = it }, onScrubbed = { goToPage(order.at(scrubPage.roundToInt())) },
                     onStep = { by ->
                         selected = null
-                        if (pdf != null) page = if (pdfSpread) Spreads(pdf!!.pageCount, pdfCover).turn(page, by > 0) else (page + by).coerceIn(0, pdf!!.pageCount - 1) else if (by > 0) nav?.goForward(true) else nav?.goBackward(true)
+                        if (pdf != null) page = if (pdfSpread) order.at(Spreads(pdf!!.pageCount, pdfCover).turn(order.of(page), by > 0)) else order.turn(page, by) else if (by > 0) nav?.goForward(true) else nav?.goBackward(true)
                     },
-                    canStep = pdf != null || nav != null, onJump = { pageDraft = (page + 1).toString(); jumpDialog = true },
+                    canStep = pdf != null || nav != null, onJump = { pageDraft = (order.of(page) + 1).toString(); jumpDialog = true },
                     onContents = { readerTab = "Contents" }, onDisplay = { readerTab = if (readerTab in ReaderPanels) "Progress" else "Format" },
                     onProgress = if (epubPositions.size > 1 && nav != null) { value -> epubScrubbing = true; epubScrub = value } else null,
                     onProgressed = {
@@ -1607,17 +1610,17 @@ class ReaderActivity : AppCompatActivity() {
                             } finally { readingInk = false }
                         }
                         // Grouped once per change of the ink, not on every frame of the grid's scroll.
-                        val inkPages = remember(model.annotations, inkWords, contentsTab, contentsQuery, contentsReverse, columnsForInk(contentsFull, readerWidth)) {
+                        val inkPages = remember(order, model.annotations, inkWords, contentsTab, contentsQuery, contentsReverse, columnsForInk(contentsFull, readerWidth)) {
                             if (contentsTab != "Handwriting") emptyList() else {
                                 val q = contentsQuery.trim()
                                 model.annotations.filter { it.kind == AnnotationKind.INK && (q.isEmpty() || inkWords[it.page]?.contains(q, ignoreCase = true) == true) }
-                                    .groupBy { it.page }.toList().sortedBy { it.first }.let { if (contentsReverse) it.asReversed() else it }
+                                    .groupBy { it.page }.toList().sortedBy { order.of(it.first) }.let { if (contentsReverse) it.asReversed() else it }
                                     .chunked(columnsForInk(contentsFull, readerWidth))
                             }
                         }
                         val pagesOf = pdf.takeIf { contentsTab == "Pages" }
                         // Over the whole width the panel hides the page, so picking one shows it.
-                        if (pagesOf != null) PagesGrid(pagesOf, page, model.annotations, contentsQuery, contentsReverse, Modifier.weight(1f)) { goToPage(it); if (contentsFull) { readerTab = "Progress"; chromeVisible = false } }
+                        if (pagesOf != null) PagesGrid(pagesOf, page, model.annotations, contentsQuery, contentsReverse, Modifier.weight(1f), { pagesOf.order = it; model.reorder(it) }) { goToPage(it); if (contentsFull) { readerTab = "Progress"; chromeVisible = false } }
                         else LazyColumn(Modifier.weight(1f)) {
                             if (contentsTab == "TOC" || contentsTab == "Pages") {
                                 if (outline.isNotEmpty()) {
@@ -1643,7 +1646,7 @@ class ReaderActivity : AppCompatActivity() {
                                                 else expandedContents = ArrayList(if (entry.id in expandedContents) expandedContents - entry.id else expandedContents + entry.id)
                                             }.padding(vertical = 12.dp).testTag("reader-toc-${entry.id}"), verticalAlignment = Alignment.CenterVertically) {
                                                 Text(entry.title, Modifier.weight(1f), fontWeight = if (active || entry.children.isNotEmpty()) FontWeight.SemiBold else FontWeight.Normal, maxLines = 3, overflow = TextOverflow.Ellipsis)
-                                                entry.pageIndex?.let { Text("${it + 1}", Modifier.padding(start = 12.dp), fontSize = 12.sp) }
+                                                entry.pageIndex?.let { Text("${order.of(it) + 1}", Modifier.padding(start = 12.dp), fontSize = 12.sp) }
                                             }
                                         }
                                         HorizontalDivider(Modifier.padding(horizontal = 20.dp))
@@ -1651,10 +1654,11 @@ class ReaderActivity : AppCompatActivity() {
                                 } else if (pdf != null) {
                                     item { Text(stringResource(R.string.reader_no_outline), Modifier.padding(20.dp), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                                     val numbers = (0 until pdf!!.pageCount).let { if (contentsReverse) it.reversed() else it.toList() }.filter { contentsQuery.isBlank() || (it + 1).toString().contains(contentsQuery.trim()) }
-                                    items(numbers) { index ->
+                                    items(numbers) { place ->
+                                        val index = order.at(place)
                                         Row(Modifier.fillMaxWidth().clickable { page = index }.padding(horizontal = 20.dp, vertical = 18.dp), verticalAlignment = Alignment.CenterVertically) {
-                                            Text(stringResource(R.string.reader_page_number, index + 1), Modifier.weight(1f), fontWeight = if (page == index) FontWeight.SemiBold else FontWeight.Normal)
-                                            Text("${index + 1}", fontSize = 13.sp)
+                                            Text(stringResource(R.string.reader_page_number, place + 1), Modifier.weight(1f), fontWeight = if (page == index) FontWeight.SemiBold else FontWeight.Normal)
+                                            Text("${place + 1}", fontSize = 13.sp)
                                         }; HorizontalDivider(Modifier.padding(horizontal = 20.dp))
                                     }
                                 } else item { Text(stringResource(R.string.reader_no_toc), Modifier.padding(20.dp)) }
@@ -1664,8 +1668,8 @@ class ReaderActivity : AppCompatActivity() {
                                     .filter { contentsTab != "Annotations" || annotationFilter == "All" || it.kind.name.equals(annotationFilter, ignoreCase = true) }
                                     .filter { contentsTab == "Handwriting" || query.isEmpty() || it.note.contains(query, true) || it.quote.contains(query, true) ||
                                         (contentsTab == "Bookmarks" && pdf != null && it.page >= 0 && currentReaderChapter(outline, it.page)?.title?.contains(query, true) == true) ||
-                                        (it.page >= 0 && (it.page + 1).toString().contains(query)) }
-                                    .let { list -> (if (pdf != null) list.sortedWith(compareBy({ it.page }, { it.createdAt })) else list).let { if (contentsReverse) it.asReversed() else it } }
+                                        (it.page >= 0 && (order.of(it.page) + 1).toString().contains(query)) }
+                                    .let { list -> (if (pdf != null) list.sortedWith(compareBy({ order.of(it.page) }, { it.createdAt })) else list).let { if (contentsReverse) it.asReversed() else it } }
                                 if (contentsTab == "Handwriting" && readingInk) item { Text(stringResource(R.string.reader_reading_handwriting), Modifier.padding(horizontal = 20.dp, vertical = 8.dp), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                                 if (contentsTab == "Handwriting" && inkReadFailed) item { Text(stringResource(R.string.reader_reading_handwriting_failed), Modifier.padding(20.dp), fontSize = 13.sp) }
                                 else if (contentsTab == "Handwriting" && query.isNotEmpty() && inkPages.isEmpty() && !readingInk) item { Text(stringResource(R.string.reader_no_matches), Modifier.padding(24.dp), fontSize = 14.sp) }
@@ -1689,7 +1693,7 @@ class ReaderActivity : AppCompatActivity() {
                                     if (mark.kind == AnnotationKind.BOOKMARK) {
                                         val session = pdf
                                         val index = if (session != null) JSONObject(mark.anchor).optInt("page") else null
-                                        val number = index?.let { stringResource(R.string.reader_page_number, it + 1) }
+                                        val number = index?.let { stringResource(R.string.reader_page_number, order.of(it) + 1) }
                                         // Pdfium waits its turn behind rendering, so the page's words are read off the main thread.
                                         val preview by produceState<String?>(null, session, index) {
                                             if (session != null && index != null) value = withContext(Dispatchers.IO) { runCatching { bookmarkPreview(session.pageText(index)) }.getOrNull() }
@@ -1704,7 +1708,7 @@ class ReaderActivity : AppCompatActivity() {
                                         return@items
                                     }
                                     val markPage = mark.page
-                                    AnnotationRow(mark.quote, mark.note, mark.createdAt, if (pdf != null && markPage >= 0) stringResource(R.string.reader_page_number, markPage + 1) else null,
+                                    AnnotationRow(mark.quote, mark.note, mark.createdAt, if (pdf != null && markPage >= 0) stringResource(R.string.reader_page_number, order.of(markPage) + 1) else null,
                                         if (contentsFull) 8 else 3, { jump(mark.anchor) }, { model.remove(mark) })
                                     HorizontalDivider(Modifier.padding(horizontal = 20.dp))
                                 }
@@ -1920,7 +1924,7 @@ class ReaderActivity : AppCompatActivity() {
                     "Contents" -> {
                         if(pdf!=null) {
                             Text(stringResource(R.string.reader_go_to_a_page),style=MaterialTheme.typography.bodyMedium)
-                            TextButton(onClick={pageDraft=(page+1).toString();jumpDialog=true;panel=null}) { Text(stringResource(R.string.reader_page_of, page+1, pdf!!.pageCount)) }
+                            TextButton(onClick={pageDraft=(order.of(page)+1).toString();jumpDialog=true;panel=null}) { Text(stringResource(R.string.reader_page_of, order.of(page)+1, pdf!!.pageCount)) }
                         } else {
                             fun flatten(links: List<Link>,depth: Int=0): List<Pair<Link,Int>> = links.flatMap { listOf(it to depth)+flatten(it.children,depth+1) }
                             val contents=flatten(publication?.tableOfContents.orEmpty().ifEmpty { publication?.readingOrder.orEmpty() })
@@ -1929,7 +1933,7 @@ class ReaderActivity : AppCompatActivity() {
                             } }
                         }
                     }
-                    "Search" -> BookSearchPanel(search, {
+                    "Search" -> BookSearchPanel(search, order, {
                         val session = pdf; val book = publication
                         search.start(scope, { model.error = it.userMessage(resources, R.string.error_reader_search) }) { words, found ->
                             if (session != null) findInPdf(session, words, found) else if (book != null) findInEpub(book, words, found)
@@ -1959,7 +1963,7 @@ class ReaderActivity : AppCompatActivity() {
         WordWindow(passage, doc?.id.orEmpty(), wordActions)
         if (passage.window == "link") selected?.let { words ->
             val mark = passage.mark(words, model.annotations)
-            LinkDialog(mark?.link?.let(PassageLink::of), pdf?.pageCount ?: epubPositions.size, model.documents.filter { it.deletedAt == 0L && it.id != doc?.id }.map { it.id to it.title },
+            LinkDialog(mark?.link?.let(PassageLink::of), order, pdf?.pageCount ?: epubPositions.size, model.documents.filter { it.deletedAt == 0L && it.id != doc?.id }.map { it.id to it.title },
                 notebookRepository.notebooks.filter { it.deletedAt == 0L }.sortedByDescending { it.updatedAt }.map { it.id to it.title }, onLink = { link ->
                     val style = mark?.markStyle ?: MarkStyle.Solid
                     val linked = marked(words, doc?.id.orEmpty(), mark, style, mark?.color ?: style.color(settings), link.stored())
@@ -1969,7 +1973,7 @@ class ReaderActivity : AppCompatActivity() {
         partsDialog?.let { mode -> pdf?.let { session -> PartsDialog(session, page, cropRect, mode, byParts.parts, { parts ->
             partsDialog = null; byParts.use(parts); pdfScroll = false; pdfSpread = false; pdfZoom = 1f; readerTab = "Progress"; chromeVisible = false // Straight to the first part.
         }) { partsDialog = null } } }
-        if(jumpDialog)AlertDialog(onDismissRequest={jumpDialog=false},title={Text(stringResource(R.string.reader_go_to_page))},text={OutlinedTextField(value=pageDraft,onValueChange={pageDraft=it.filter(Char::isDigit)},label={Text(stringResource(R.string.reader_page_range, pdf?.pageCount ?: 0))},singleLine=true)},confirmButton={TextButton(onClick={goToPage(pageDraft.toInt()-1);selected=null;jumpDialog=false},enabled=pageDraft.toIntOrNull()?.let { it in 1..(pdf?.pageCount?:0) }==true){Text(stringResource(R.string.reader_go))}},dismissButton={TextButton(onClick={jumpDialog=false}){Text(stringResource(R.string.reader_cancel))}})
+        if(jumpDialog)AlertDialog(onDismissRequest={jumpDialog=false},title={Text(stringResource(R.string.reader_go_to_page))},text={OutlinedTextField(value=pageDraft,onValueChange={pageDraft=it.filter(Char::isDigit)},label={Text(stringResource(R.string.reader_page_range, pdf?.pageCount ?: 0))},singleLine=true)},confirmButton={TextButton(onClick={goToPage(order.at(pageDraft.toInt()-1));selected=null;jumpDialog=false},enabled=pageDraft.toIntOrNull()?.let { it in 1..(pdf?.pageCount?:0) }==true){Text(stringResource(R.string.reader_go))}},dismissButton={TextButton(onClick={jumpDialog=false}){Text(stringResource(R.string.reader_cancel))}})
         model.error?.let { message -> AlertDialog(onDismissRequest={model.error=null},title={Text(stringResource(R.string.reader_title))},text={Text(message)},confirmButton={TextButton(onClick={model.error=null}){Text(stringResource(R.string.reader_ok))}}) }
         if(exporting)BasicAlertDialog(onDismissRequest={}) { Surface { Column(Modifier.padding(24.dp)) { Row(verticalAlignment=Alignment.CenterVertically) { CircularProgressIndicator();Text(exportProgress?.let { stringResource(R.string.reader_preparing_export_page,it.first,it.second) } ?: stringResource(R.string.reader_preparing_export),Modifier.padding(start=16.dp)) }
             if(exportProgress!=null) TextButton(onClick={exportJob?.cancel()},modifier=Modifier.align(Alignment.End).testTag("export-cancel")) { Text(stringResource(R.string.reader_cancel_export)) } } } }
@@ -2045,7 +2049,7 @@ class ReaderActivity : AppCompatActivity() {
             val session = pdf ?: return@LaunchedEffect
             if (state == null && screens == null) return@LaunchedEffect
             val top = withContext(Dispatchers.IO) { session.project(now.part, now.anchor) }.flatten().minOfOrNull { it.y } ?: return@LaunchedEffect
-            if (screens != null) screens.reveal(now.part, top) else state?.showLine(now.part, top)
+            if (screens != null) screens.reveal(now.part, top) else state?.showLine(order.of(now.part), top)
         }
     }
 
@@ -2067,7 +2071,7 @@ class ReaderActivity : AppCompatActivity() {
             val middle = withContext(Dispatchers.IO) { if (parts != null) { session.aspect(hit.page); session.contentBounds(hit.page) }; session.middleOf(hit) }
             search.atFoot = middle != null && parts == null && list[0] == null && middle.y > .75f
             if (middle == null) return@LaunchedEffect
-            if (parts != null) parts.show(session, hit.page, crop, middle.x, middle.y) else if (screens != null) screens.reveal(hit.page, middle.y) else list[0]?.showLine(hit.page, middle.y)
+            if (parts != null) parts.show(session, hit.page, crop, middle.x, middle.y) else if (screens != null) screens.reveal(hit.page, middle.y) else list[0]?.showLine(order.of(hit.page), middle.y)
         }
     }
 
@@ -2077,7 +2081,7 @@ class ReaderActivity : AppCompatActivity() {
     }
     private fun saveReadingPosition() {
         if (!::model.isInitialized) return
-        pdf?.let { model.position(JSONObject().put("page", page).toString(), if (it.pageCount <= 1) 1.0 else page.toDouble() / (it.pageCount - 1)) }
+        pdf?.let { model.position(JSONObject().put("page", page).toString(), it.order.progress(page)) }
         navigator?.currentLocator?.value?.let { locator -> model.position(locator.toJSON().toString(), locator.locations.totalProgression ?: locator.locations.progression ?: 0.0) }
     }
     override fun onPause() { releasePenKeys(); saveReadingPosition(); recordReading(leaving = true); super.onPause() }
@@ -2105,8 +2109,8 @@ class ReaderActivity : AppCompatActivity() {
         if (millis <= 0) return
         val here = book.id == model.current?.id
         val pages = pdf?.pageCount
-        val progress = when { !here -> book.progress; pages != null -> if (pages <= 1) 1.0 else page.toDouble() / (pages - 1); else -> epubProgress }
-        val atEnd = here && if (pages != null) page >= pages - 1 else progress >= EPUB_END
+        val progress = when { !here -> book.progress; pages != null -> order.progress(page); else -> epubProgress }
+        val atEnd = here && if (pages != null) order.of(page) >= pages - 1 else progress >= EPUB_END
         val time = ReadingTime(book, studyToday(), System.currentTimeMillis(), millis, progress, atEnd)
         val app = applicationContext
         ReaderWrites.scope.launch {

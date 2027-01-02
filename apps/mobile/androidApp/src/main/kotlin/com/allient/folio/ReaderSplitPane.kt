@@ -55,7 +55,7 @@ import java.io.File
                     else ownedBook = EpubReaderEngine.open(app, File(document.path))
                     annotations = ReaderStore(app).use { it.annotations(document.id) }
                 }
-                ownedPdf?.let { page = page.coerceIn(0, it.pageCount - 1) }
+                ownedPdf?.let { it.order = com.allient.folio.reader.ReadingOrder(it.pageCount, document.pageOrder); page = page.coerceIn(0, it.pageCount - 1) }
                 session = ownedPdf; book = ownedBook
             } catch (cancelled: CancellationException) { throw cancelled }
             catch (failure: Exception) { error = failure.userMessage(resources, R.string.reader_error_open) }
@@ -74,7 +74,7 @@ import java.io.File
                 session != null -> AndroidView(factory = { PdfPageReaderView(it) }, update = { view ->
                     val pdf = session!!
                     view.show(pdf, page, annotations)
-                    view.onPageTurn = { forward -> page = (page + if (forward) 1 else -1).coerceIn(0, pdf.pageCount - 1) }
+                    view.onPageTurn = { forward -> page = pdf.order.turn(page, if (forward) 1 else -1) }
                     view.onError = { error = it }
                 }, modifier = Modifier.fillMaxSize())
                 book != null -> AndroidView(factory = { host ->
@@ -97,9 +97,9 @@ import java.io.File
             }
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-            TextButton(enabled = session?.let { page > 0 } ?: (nav != null), onClick = { if (session != null) page-- else nav?.goBackward(true) }) { Text(stringResource(R.string.reader_previous)) }
-            Text(if (session != null) "${page + 1}/${session!!.pageCount}" else "EPUB", style = MaterialTheme.typography.labelSmall)
-            TextButton(enabled = session?.let { page < it.pageCount - 1 } ?: (nav != null), onClick = { if (session != null) page++ else nav?.goForward(true) }) { Text(stringResource(R.string.reader_next)) }
+            TextButton(enabled = session?.let { it.order.of(page) > 0 } ?: (nav != null), onClick = { session?.let { page = it.order.turn(page, -1) } ?:  nav?.goBackward(true) }) { Text(stringResource(R.string.reader_previous)) }
+            Text(if (session != null) "${session!!.order.of(page) + 1}/${session!!.pageCount}" else "EPUB", style = MaterialTheme.typography.labelSmall)
+            TextButton(enabled = session?.let { it.order.of(page) < it.pageCount - 1 } ?: (nav != null), onClick = { session?.let { page = it.order.turn(page, 1) } ?: nav?.goForward(true) }) { Text(stringResource(R.string.reader_next)) }
         }
     }
 }

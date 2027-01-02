@@ -49,6 +49,8 @@
     <string name="reader_brush_description">%1$s, %2$s। पेन सेटिंग के लिए फिर से टैप करें</string>
     <string name="reader_eraser">इरेज़र</string>
     <string name="reader_undo">पूर्ववत</string>
+    <string name="reader_pages_hold">पेज को खिसकाने के लिए दबाकर रखें</string>
+    <string name="reader_pages_original">मूल क्रम</string>
     <string name="reader_redo">फिर करें</string>
     <string name="reader_gestures">जेस्चर</string>
     <string name="reader_notes">नोट</string>

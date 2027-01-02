@@ -40,6 +40,21 @@ internal object ReaderExport {
     /** How far, in PDF points (1/72 inch), a stroke point may sit from its simplified line: far below what an eye or a printer can tell apart. */
     private const val INK_TOLERANCE = 0.25f
 
+    /**
+     * Puts the pages in the person's order. What a page takes from the nodes above it (size, rotation, fonts) is written on
+     * the page itself first, because all of them then lie under one node. A PDF that may not be put together anew stays as it is.
+     */
+    private fun reorder(document: PDDocument, order: ReadingOrder) {
+        if (!order.changed || !document.currentAccessPermission.canAssembleDocument()) return
+        val pages = document.pages.toList()
+        pages.forEach { page -> page.resources?.let { page.resources = it }; page.mediaBox = page.mediaBox; page.cropBox = page.cropBox; page.rotation = page.rotation }
+        val root = document.pages.cosObject; val kids = com.tom_roush.pdfbox.cos.COSArray()
+        repeat(order.count) { place -> val page = pages[order.at(place)].cosObject; page.setItem(com.tom_roush.pdfbox.cos.COSName.PARENT, root); kids.add(page) }
+        root.setItem(com.tom_roush.pdfbox.cos.COSName.KIDS, kids); root.setInt(com.tom_roush.pdfbox.cos.COSName.COUNT, order.count)
+        // Labels (i, ii, 1, 2…) go by place, so they would name other pages now.
+        document.documentCatalog.cosObject.removeItem(com.tom_roush.pdfbox.cos.COSName.getPDFName("PageLabels"))
+    }
+
     fun annotatedPdf(context: Context, original: ReaderDocument, annotations: List<ReaderAnnotation>, output: File): File {
         PDFBoxResourceLoader.init(context.applicationContext)
         try {
@@ -100,6 +115,7 @@ internal object ReaderExport {
                     val stroke=inkStroke
                     if(stroke!=null&&annotation is PDAnnotationMarkup)drawInk(document,annotation,stroke,inkWidth,rgb,(a.color ushr 24)/255f,anchor.optString("brush")=="Highlighter") else annotation.constructAppearances()
                 }
+                reorder(document, ReadingOrder(document.numberOfPages, original.pageOrder))
                 try { document.save(output) }
                 catch (error: java.io.IOException) { if (document.isEncrypted) throw UserInputException(R.string.error_export_pdf_encrypted, "This PDF is encrypted, so it can't be exported with annotations. Export your reading notes instead.", cause = error) else throw error }
             }

@@ -99,7 +99,7 @@ internal fun PageCell(
             else Box(Modifier.background(MaterialTheme.colorScheme.surfaceVariant))
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.reader_page_number, page + 1), Modifier.weight(1f).padding(start = 4.dp), fontSize = 13.sp, maxLines = 1,
+            Text(stringResource(R.string.reader_page_number, session.order.of(page) + 1), Modifier.weight(1f).padding(start = 4.dp), fontSize = 13.sp, maxLines = 1,
                 fontWeight = if (current) FontWeight.SemiBold else FontWeight.Normal)
             val delete = stringResource(R.string.reader_delete)
             if (onDelete != null) IconButton(onClick = onDelete, Modifier.semantics { contentDescription = delete }) { Icon(Lucide.Trash2, null, Modifier.size(20.dp)) }

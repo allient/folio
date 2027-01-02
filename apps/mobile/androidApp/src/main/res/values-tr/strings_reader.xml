@@ -50,6 +50,8 @@
     <string name="reader_brush_description">%1$s, %2$s. Kalem ayarları için yeniden dokunun</string>
     <string name="reader_eraser">Silgi</string>
     <string name="reader_undo">Geri al</string>
+    <string name="reader_pages_hold">Taşımak için bir sayfayı basılı tutun</string>
+    <string name="reader_pages_original">Özgün sıra</string>
     <string name="reader_redo">Yinele</string>
     <string name="reader_gestures">Hareketler</string>
     <string name="reader_notes">Notlar</string>

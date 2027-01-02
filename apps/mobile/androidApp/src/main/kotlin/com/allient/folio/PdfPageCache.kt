@@ -82,14 +82,15 @@ internal object PdfPagePreloader {
         return (ahead + behind).filter { it in 0 until count }
     }
 
-    /** [widthFor] gives the exact width the page's view will ask for, or null when that is not known: then the page is skipped. */
+    /** [first] and [last] are places in the list ([PdfReaderSession.order]). [widthFor] gives the exact width the page's view will ask for, or null when that is not known: then the page is skipped. */
     suspend fun run(
         session: PdfReaderSession, context: Context, first: Int, last: Int, direction: Int, adjustments: ReaderImageAdjustments,
         widthFor: suspend (Int) -> Int?,
     ) {
         if (!enabled) return
         session.retainAdjustments(adjustments)
-        for (page in sharpTargets(first, last, direction, session.pageCount)) {
+        for (place in sharpTargets(first, last, direction, session.pageCount)) {
+            val page = session.order.at(place)
             currentCoroutineContext().ensureActive()
             if (!PdfPageCache.memoryAllows(context)) return
             val width = widthFor(page) ?: continue

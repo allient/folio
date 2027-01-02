@@ -34,6 +34,8 @@ object ReaderJson {
         // org.json's put(key, null) removes the key, so an unfiled book has no folderId.
         d.folderId?.let { json.field("folderId", it) }
         json.field("favorite", d.favorite).field("createdAt", d.createdAt).field("deletedAt", d.deletedAt)
+        // Written only when set, so the backup signature of every other book stays as it was.
+        if (d.pageOrder.isNotEmpty()) { json.name("pageOrder").beginArray(); d.pageOrder.forEach(json::number); json.endArray() }
         return if (backup) json else json.endObject()
     }
 
@@ -61,6 +63,7 @@ object ReaderJson {
         j.optObject("cover")?.optString("path").orEmpty(), j.getString("hash"), j.optInt("pageCount"), j.optString("locator"),
         j.optDouble("progress", 0.0), j.optLong("openedAt"), j.optString("sourceUri"), j.optString("folderId").takeIf { it.isNotBlank() },
         j.optBoolean("favorite", false), j.optLong("createdAt", 0).coerceAtLeast(0), j.optLong("deletedAt", 0).coerceAtLeast(0),
+        j.optArray("pageOrder")?.let { order -> ReadingOrder(order.length, List(order.length) { order.optInt(it, -1) }).stored }.orEmpty(),
     )
 
     fun readAnnotation(j: JObject) = ReaderAnnotation(

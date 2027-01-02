@@ -49,6 +49,8 @@
     <string name="reader_brush_description">%1$s, %2$s. Erneut tippen für Stifteinstellungen</string>
     <string name="reader_eraser">Radierer</string>
     <string name="reader_undo">Rückgängig</string>
+    <string name="reader_pages_hold">Seite halten, um sie zu verschieben</string>
+    <string name="reader_pages_original">Ursprüngliche Reihenfolge</string>
     <string name="reader_redo">Wiederholen</string>
     <string name="reader_gestures">Gesten</string>
     <string name="reader_notes">Notizen</string>
