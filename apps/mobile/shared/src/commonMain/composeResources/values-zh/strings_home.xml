@@ -53,7 +53,7 @@
     <string name="home_library_menu">资料库菜单</string>
     <string name="home_select">选择</string>
     <string name="home_sort_by">排序方式</string>
-    <string name="home_sort_by_current">排序方式（%1$s）</string>
+    <string name="home_view">视图</string>
     <string name="home_view_grid">网格</string>
     <string name="home_view_list">列表</string>
     <string name="home_search_tags">搜索标签</string>

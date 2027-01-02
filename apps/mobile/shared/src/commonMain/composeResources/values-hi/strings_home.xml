@@ -58,7 +58,7 @@
     <string name="home_library_menu">लाइब्रेरी मेन्यू</string>
     <string name="home_select">चुनें</string>
     <string name="home_sort_by">इसके हिसाब से क्रम</string>
-    <string name="home_sort_by_current">इसके हिसाब से क्रम (%1$s)</string>
+    <string name="home_view">व्यू</string>
     <string name="home_view_grid">ग्रिड</string>
     <string name="home_view_list">सूची</string>
     <string name="home_search_tags">टैग खोजें</string>

@@ -21,6 +21,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -134,9 +136,9 @@ internal fun TrashScreen(
 
 /** A titled group of settings rows on one white panel, rows separated by hairlines. */
 @Composable
-internal fun PreferenceGroup(title: String, content: @Composable ColumnScope.() -> Unit) {
+internal fun PreferenceGroup(title: String, heading: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     val style = LocalHomeStyle.current
-    Text(title, Modifier.padding(start = 4.dp, top = 28.dp, bottom = 8.dp), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = HomeMuted)
+    Text(title, heading.padding(start = 4.dp, top = 28.dp, bottom = 8.dp), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = HomeMuted)
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(style.card)).background(com.allient.folio.FolioColors.Surface).border(1.dp, HomeHairline, RoundedCornerShape(style.card)), content = content)
 }
 
@@ -250,10 +252,25 @@ private fun DarkBackgroundRow(selected: String, colourPicker: ColourPicker?, onS
     if (picking) colourPicker?.invoke(com.allient.folio.DarkBackground.colour(selected).toArgb(), { picking = false }) { argb, _ -> picking = false; onSelect(com.allient.folio.DarkBackground.own(argb)) }
 }
 
+/** The ways to move through the library, with their names. A phone has no room for tabs at its side. */
+@Composable
+internal fun navigationWays(): List<Pair<String, String>> {
+    val roomy = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } >= 600.dp
+    return listOfNotNull(HomeNavigationStyle.TABS to stringResource(Res.string.prefs_navigation_tabs), (HomeNavigationStyle.SIDE to stringResource(Res.string.prefs_side_tabs_title)).takeIf { roomy },
+        HomeNavigationStyle.SIDEBAR to stringResource(Res.string.prefs_navigation_sidebar))
+}
+
+/** The one of [ways] in use. */
+internal fun navigationWay(value: HomePreferences, ways: List<Pair<String, String>>) = value.navigation.takeIf { now -> ways.any { it.first == now } } ?: HomeNavigationStyle.TABS
+
 @Composable
 internal fun PreferencesScreen(value: HomePreferences, onChange: (HomePreferences) -> Unit, version: String, onOpenAbout: () -> Unit, bottomSpace: Dp, onOpenBackup: () -> Unit, onOpenPen: (() -> Unit)? = null, onOpenComputer: (() -> Unit)? = null, onOpenBrowser: (() -> Unit)? = null,
-    onOpenFolderSync: (() -> Unit)? = null, onOpenAssistant: (() -> Unit)? = null, canLock: Boolean = false, colourPicker: ColourPicker? = null) {
+    onOpenFolderSync: (() -> Unit)? = null, onOpenAssistant: (() -> Unit)? = null, canLock: Boolean = false, colourPicker: ColourPicker? = null,
+    /** Scrolls to the group of the library, once. */ atLibrary: Boolean = false, onShown: () -> Unit = {}) {
     val style = LocalHomeStyle.current
+    val scroll = rememberScrollState()
+    var libraryAt by remember { mutableIntStateOf(-1) }
+    LaunchedEffect(atLibrary, libraryAt >= 0) { if (atLibrary && libraryAt >= 0) { scroll.animateScrollTo(libraryAt); onShown() } }
     var confirmReset by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().background(HomeBackground).testTag("preferences-screen")) {
         // One of the tabs, so it has the library's large title and no way back.
@@ -261,7 +278,7 @@ internal fun PreferencesScreen(value: HomePreferences, onChange: (HomePreference
             PageMark(Modifier.padding(end = 12.dp))
             PageTitle(stringResource(Res.string.prefs_title))
         }
-        PageSheet { Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = PageMargin).padding(bottom = bottomSpace), horizontalAlignment = Alignment.CenterHorizontally) {
+        PageSheet { Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = PageMargin).padding(bottom = bottomSpace), horizontalAlignment = Alignment.CenterHorizontally) {
             Column(Modifier.widthIn(max = 720.dp).fillMaxWidth()) {
                 PreferenceGroup(stringResource(Res.string.prefs_group_general)) {
                     val languages = listOf("" to stringResource(Res.string.pref_language_system)) + com.allient.folio.AppLanguages.supported.map { it.tag to it.nativeName }
@@ -280,13 +297,10 @@ internal fun PreferencesScreen(value: HomePreferences, onChange: (HomePreference
                         PreferenceSwitch(value.startFullscreen) { onChange(value.copy(startFullscreen = it)) }
                     }
                 }
-                PreferenceGroup(stringResource(Res.string.prefs_group_library)) {
-                    // A phone has no room for tabs at its side.
-                    val roomy = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } >= 600.dp
-                    val ways = listOfNotNull(HomeNavigationStyle.TABS to stringResource(Res.string.prefs_navigation_tabs), (HomeNavigationStyle.SIDE to stringResource(Res.string.prefs_side_tabs_title)).takeIf { roomy },
-                        HomeNavigationStyle.SIDEBAR to stringResource(Res.string.prefs_navigation_sidebar))
+                PreferenceGroup(stringResource(Res.string.prefs_group_library), Modifier.onPlaced { libraryAt = it.positionInParent().y.toInt() }) {
+                    val ways = navigationWays()
                     PreferenceRow(stringResource(Res.string.prefs_navigation_title), stringResource(Res.string.prefs_navigation_detail)) {
-                        PreferenceSelect(ways, value.navigation.takeIf { now -> ways.any { it.first == now } } ?: HomeNavigationStyle.TABS, "pref-navigation", "navigation") { onChange(value.copy(navigation = it)) }
+                        PreferenceSelect(ways, navigationWay(value, ways), "pref-navigation", "navigation") { onChange(value.copy(navigation = it)) }
                     }
                     PreferenceDivider()
                     if (value.navigation == HomeNavigationStyle.TABS) {

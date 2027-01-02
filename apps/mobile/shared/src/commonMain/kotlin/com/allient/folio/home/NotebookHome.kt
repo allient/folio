@@ -216,7 +216,8 @@ fun NotebookHome(
     var sidebarPinned by rememberSaveable { mutableStateOf(true) }
     var foldedPlaces by rememberSaveable(saver = listSaver<MutableState<Set<String>>, String>({ it.value.toList() }, { mutableStateOf(it.toSet()) })) { mutableStateOf(setOf()) }
     var menu by remember { mutableStateOf(false) }
-    var sortMenu by remember { mutableStateOf(false) }
+    /** What the menu of the library is choosing: one of its [MenuChoice]s. */
+    var choosing by remember { mutableStateOf<String?>(null) }
     var fabMenu by remember { mutableStateOf(false) }
     var newBoard by remember { mutableStateOf(false) }
     var selecting by rememberSaveable { mutableStateOf(false) }
@@ -410,8 +411,10 @@ fun NotebookHome(
         val tablet = maxWidth >= 600.dp
         val railShown = rail && screen in mainScreens
         val compactBar = (if (sidebarBeside) maxWidth - SidebarWidth else maxWidth) < 560.dp
+        // Preferences were asked for from the library, so they open at its own.
+        var libraryPreferences by remember { mutableStateOf(false) }
         val go: (String) -> Unit = { key ->
-                exitSelection(); search = ""; tag = null; dragArmedId = null; notice = null; drawerOpen = false
+                exitSelection(); search = ""; tag = null; dragArmedId = null; notice = null; drawerOpen = false; libraryPreferences = false
                 when {
                     key != "home" && key in mainScreens -> changeScreen(key)
                     key.startsWith("folder:") -> { screen = "home"; viewName = HomeView.Home.name; folderId = key.removePrefix("folder:") }
@@ -546,7 +549,7 @@ fun NotebookHome(
                             else -> settings.folders.firstOrNull { it.id == item.id }?.let { FolderArtwork(it.color, it.style, Modifier.fillMaxWidth(.85f).aspectRatio(1.35f)) }
                         }
                     }, onBack = { changeScreen("home") }, onRestore = { onRestore(it.kind, it.id) }, onDelete = { onDeleteForever(it.kind, setOf(it.id)) }, onEmpty = onEmptyTrash, bottomSpace = bottomSpace)
-                    "preferences" -> PreferencesScreen(preferences, onPreferencesChange, version = appVersion, onOpenAbout = { changeScreen("about") }, bottomSpace = bottomSpace, onOpenBackup = if (backups != null) ({ go("backups") }) else onOpenSettings, onOpenFolderSync = onOpenFolderSync, onOpenAssistant = onOpenAssistant, canLock = canLock, onOpenPen = onOpenPenSettings, onOpenComputer = onOpenComputer, onOpenBrowser = onOpenBrowser, colourPicker = coverPicker)
+                    "preferences" -> PreferencesScreen(preferences, onPreferencesChange, version = appVersion, onOpenAbout = { changeScreen("about") }, bottomSpace = bottomSpace, onOpenBackup = if (backups != null) ({ go("backups") }) else onOpenSettings, onOpenFolderSync = onOpenFolderSync, onOpenAssistant = onOpenAssistant, canLock = canLock, onOpenPen = onOpenPenSettings, onOpenComputer = onOpenComputer, onOpenBrowser = onOpenBrowser, colourPicker = coverPicker, atLibrary = libraryPreferences, onShown = { libraryPreferences = false })
                     "about" -> AboutScreen(appVersion, bottomSpace, onBack = { changeScreen("preferences") })
                     else -> Column(Modifier.fillMaxSize()) {
                         val kinds = (if (onOpenBoard != null) segments + ("boards" to Res.string.home_segment_live) else segments).map { (id, label) -> id to stringResource(label) }
@@ -599,29 +602,32 @@ fun NotebookHome(
                                         if (!compactBar) HomeIconButton(Symbol.Trash, stringResource(Res.string.home_trash_title), false, { go("trash") }, tag = "trash")
                                     }
                                     Box {
-                                        HomeIconButton(Symbol.Dots, stringResource(Res.string.home_library_menu), menu || sortMenu, { menu = !menu }, tag = "library-menu")
+                                        HomeIconButton(Symbol.Dots, stringResource(Res.string.home_library_menu), menu || choosing != null, { menu = !menu }, tag = "library-menu")
                                         val check: @Composable (Boolean) -> Unit = { on -> if (on) HomeSymbol(Symbol.Check, Modifier.size(18.dp), tint = style.accent) }
+                                        val choices = menuChoices(preferences, favorites, bar = !rail)
                                         DropdownMenu(menu, { menu = false }) {
                                             DropdownMenuItem(text = { Text(stringResource(Res.string.home_select)) }, modifier = Modifier.testTag("home-select"), onClick = { menu = false; selecting = true; selected = emptySet() })
-                                            DropdownMenuItem(text = { Text(stringResource(Res.string.home_sort_by_current, sortName(preferences.sort))) }, modifier = Modifier.testTag("home-sort"),
-                                                trailingIcon = { HomeSymbol(Symbol.ChevronRight, Modifier.size(14.dp)) }, onClick = { menu = false; sortMenu = true })
-                                            if (!favorites) {
-                                            HorizontalDivider(color = HomeHairline)
-                                            DropdownMenuItem(text = { Text(stringResource(Res.string.home_view_grid)) }, modifier = Modifier.testTag("home-view-grid"), trailingIcon = { check(preferences.viewMode != "list") }, onClick = { menu = false; onPreferencesChange(preferences.copy(viewMode = "grid")) })
-                                            DropdownMenuItem(text = { Text(stringResource(Res.string.home_view_list)) }, modifier = Modifier.testTag("home-view-list"), trailingIcon = { check(preferences.viewMode == "list") }, onClick = { menu = false; onPreferencesChange(preferences.copy(viewMode = "list")) })
+                                            choices.forEach { choice ->
+                                                if (choice.first) HorizontalDivider(color = HomeHairline)
+                                                DropdownMenuItem(text = { Column { Text(choice.title); Text(choice.options.first { it.chosen }.name, fontSize = 13.sp, lineHeight = 18.sp, color = Muted) } }, modifier = Modifier.testTag("home-${choice.id}"),
+                                                    trailingIcon = { HomeSymbol(Symbol.ChevronRight, Modifier.size(14.dp)) }, onClick = { menu = false; choosing = choice.id })
                                             }
                                             HorizontalDivider(color = HomeHairline)
                                             DropdownMenuItem(text = { Text(stringResource(Res.string.search_tags)) }, modifier = Modifier.testTag("home-search-tags"), onClick = { menu = false; choosingTag = true })
                                             if (compactBar) DropdownMenuItem(text = { Text(stringResource(Res.string.home_trash_title)) }, modifier = Modifier.testTag("home-menu-trash"), onClick = { menu = false; go("trash") })
+                                            DropdownMenuItem(text = { Text(stringResource(Res.string.prefs_title)) }, modifier = Modifier.testTag("home-library-preferences"), onClick = { menu = false; go("preferences"); libraryPreferences = true })
                                             if (backups == null) DropdownMenuItem(text = { Text(stringResource(Res.string.home_export_library)) }, modifier = Modifier.testTag("home-export-library-backup"), onClick = { menu = false; onExportLibraryBackup() })
                                             // The backup page has a tab where the host gives it.
                                             if (backups == null) DropdownMenuItem(text = { Text(stringResource(Res.string.backup_settings_title)) }, modifier = Modifier.testTag("home-settings"), onClick = { menu = false; onOpenSettings() })
                                         }
-                                        DropdownMenu(sortMenu, { sortMenu = false }) {
-                                            Text(stringResource(Res.string.home_sort_by), Modifier.padding(horizontal = 16.dp, vertical = 8.dp), fontSize = 12.sp, color = Muted)
-                                            HomeSort.all.forEach { (id, _) ->
-                                                DropdownMenuItem(text = { Text(sortName(id)) }, modifier = Modifier.testTag("home-sort-$id"), trailingIcon = { check(preferences.sort == id) },
-                                                    onClick = { sortMenu = false; onPreferencesChange(preferences.copy(sort = id)) })
+                                        // Kept while the picker fades out.
+                                        val shown = remember { mutableStateOf("sort") }; choosing?.let { shown.value = it }
+                                        DropdownMenu(choosing != null, { choosing = null }) {
+                                            val choice = choices.firstOrNull { it.id == shown.value } ?: return@DropdownMenu
+                                            Text(choice.title, Modifier.padding(horizontal = 16.dp, vertical = 8.dp), fontSize = 12.sp, color = Muted)
+                                            choice.options.forEach { option ->
+                                                DropdownMenuItem(text = { Text(option.name) }, modifier = Modifier.testTag("home-${choice.id}-${option.id}"), trailingIcon = { check(option.chosen) },
+                                                    onClick = { choosing = null; onPreferencesChange(option.pick(preferences)) })
                                             }
                                         }
                                     }
@@ -1068,6 +1074,31 @@ private fun LibraryDetailsDialog(
 private fun coverCloth(note: HomeNotebook, folders: List<NoteFolder>): Color = when {
     note.cover.isNotEmpty() -> BookCloth.of(note.cover)
     else -> folders.firstOrNull { it.id == note.folderId }?.let { BookCloth.of(it.color) } ?: BookCloth.clothFor(note.id)
+}
+
+/** One answer of a [MenuChoice]. */
+private class MenuOption(val id: String, val name: String, val chosen: Boolean, val pick: (HomePreferences) -> HomePreferences)
+
+/** A preference that can be changed from the menu of the library itself; [first] of its group. */
+private class MenuChoice(val id: String, val title: String, val first: Boolean, val options: List<MenuOption>)
+
+/** What the menu of the library can change without going to Preferences, which has the same. [bar]: there is a bar at the bottom to look at. */
+@Composable
+private fun menuChoices(now: HomePreferences, favorites: Boolean, bar: Boolean): List<MenuChoice> = buildList {
+    add(MenuChoice("sort", stringResource(Res.string.home_sort_by), false, HomeSort.all.map { (id, _) -> MenuOption(id, sortName(id), now.sort == id) { it.copy(sort = id) } }))
+    if (!favorites) {
+        add(MenuChoice("view", stringResource(Res.string.home_view), true, listOf(
+            MenuOption("grid", stringResource(Res.string.home_view_grid), now.viewMode != "list") { it.copy(viewMode = "grid") },
+            MenuOption("list", stringResource(Res.string.home_view_list), now.viewMode == "list") { it.copy(viewMode = "list") })))
+        add(MenuChoice("layout", stringResource(Res.string.prefs_by_kind_title), false, listOf(
+            MenuOption("mixed", stringResource(Res.string.prefs_by_kind_mixed), !now.byKind) { it.copy(byKind = false) },
+            MenuOption("category", stringResource(Res.string.prefs_by_kind_on), now.byKind) { it.copy(byKind = true) })))
+    }
+    val ways = navigationWays(); val way = navigationWay(now, ways)
+    add(MenuChoice("navigation", stringResource(Res.string.prefs_navigation_title), true, ways.map { (id, name) -> MenuOption(id, name, id == way) { it.copy(navigation = id) } }))
+    if (bar && way == HomeNavigationStyle.TABS) add(MenuChoice("bar", stringResource(Res.string.prefs_bar_title), false, listOf(
+        MenuOption("material", "Material 3", !now.glassBar) { it.copy(glassBar = false) },
+        MenuOption("glass", stringResource(Res.string.prefs_bar_glass), now.glassBar) { it.copy(glassBar = true) })))
 }
 
 /** The tags of the library with how many notes have each. A tap shows those notes; on the tag that is [chosen] it shows everything again. */

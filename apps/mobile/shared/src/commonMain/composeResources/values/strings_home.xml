@@ -58,7 +58,7 @@
     <string name="home_library_menu">Library menu</string>
     <string name="home_select">Select</string>
     <string name="home_sort_by">Sort by</string>
-    <string name="home_sort_by_current">Sort by (%1$s)</string>
+    <string name="home_view">View</string>
     <string name="home_view_grid">Grid</string>
     <string name="home_view_list">List</string>
     <string name="home_search_tags">Search tags</string>

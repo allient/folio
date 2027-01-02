@@ -63,7 +63,7 @@
     <string name="home_library_menu">Menu de la bibliothèque</string>
     <string name="home_select">Sélectionner</string>
     <string name="home_sort_by">Trier par</string>
-    <string name="home_sort_by_current">Trier par (%1$s)</string>
+    <string name="home_view">Affichage</string>
     <string name="home_view_grid">Grille</string>
     <string name="home_view_list">Liste</string>
     <string name="home_search_tags">Rechercher des étiquettes</string>

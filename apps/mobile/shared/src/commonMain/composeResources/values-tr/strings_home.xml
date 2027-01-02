@@ -58,7 +58,7 @@
     <string name="home_library_menu">Kitaplık menüsü</string>
     <string name="home_select">Seç</string>
     <string name="home_sort_by">Sıralama</string>
-    <string name="home_sort_by_current">Sıralama (%1$s)</string>
+    <string name="home_view">Görünüm</string>
     <string name="home_view_grid">Izgara</string>
     <string name="home_view_list">Liste</string>
     <string name="home_search_tags">Etiketlerde ara</string>

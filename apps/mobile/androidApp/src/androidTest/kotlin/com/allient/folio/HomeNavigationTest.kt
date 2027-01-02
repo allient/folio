@@ -9,6 +9,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -52,6 +53,30 @@ class HomeNavigationTest : WebPanelScreen() {
         tap("home-toggle-sidebar"); await("the sidebar") { node("home-sidebar") != null }
         tap("sidebar-preferences"); await("the preferences") { node("pref-navigation") != null }
         assertNull("the bar's look is of no use here", node("pref-bar"))
+    }
+
+    /** Preferences opened from the library's menu start at its group; opened from their tab they start at the top. */
+    @Test fun theMenuOfTheLibraryOpensItsPreferences() = open(HomeNavigationStyle.TABS) {
+        fun top() = bounds(node("pref-navigation")!!).top
+        tap("nav-preferences"); await("the preferences") { node("pref-navigation") != null }; Thread.sleep(800); val low = top()
+        tap("nav-home"); menu("Preferences"); await("the library's group") { node("pref-navigation") != null }; Thread.sleep(1_200)
+        assertTrue("scrolled: $low to ${top()}", top() < low - 100)
+        tap("nav-home"); tap("nav-preferences"); await("the preferences") { node("pref-navigation") != null }; Thread.sleep(1_000)
+        assertEquals("from the top", low, top())
+    }
+
+    private fun menu(vararg names: String) { tap("home-library-menu"); Thread.sleep(600); names.forEach { press(it); Thread.sleep(600) } }
+
+    /** What changes how the library looks is chosen in its own menu too. */
+    @Test fun theMenuChangesTheLookOfTheLibrary() {
+        store.write(store.read().copy(viewMode = "grid", byKind = false))
+        open(HomeNavigationStyle.TABS) {
+            menu("View", "List"); await("the list") { store.read().viewMode == "list" }
+            menu("Library layout", "By category"); await("the categories") { store.read().byKind }
+            menu("Bottom bar", "Liquid glass"); await("the glass") { store.read().glassBar }; assertNotNull(node("nav-calendar"))
+            menu("Navigation", "Sidebar with folders"); await("the sidebar") { node("home-toggle-sidebar") != null && node("nav-calendar") == null }
+            menu("Navigation", "Tabs"); await("the tabs") { node("nav-calendar") != null }
+        }
     }
 
     /** Mixed is one grid; By category gives each kind a title, and folds it beside others (cards: one row, list: four lines). */
