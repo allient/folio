@@ -282,10 +282,16 @@ internal fun PreferencesScreen(value: HomePreferences, onChange: (HomePreference
                 }
                 PreferenceGroup(stringResource(Res.string.prefs_group_library)) {
                     // A phone has no room for tabs at its side.
-                    if (with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } >= 600.dp) {
-                        PreferenceRow(stringResource(Res.string.prefs_side_tabs_title), stringResource(Res.string.prefs_side_tabs_detail),
-                            Modifier.toggleable(value.sideTabs, role = Role.Switch) { onChange(value.copy(sideTabs = it)) }.testTag("pref-side-tabs")) {
-                            PreferenceSwitch(value.sideTabs) { onChange(value.copy(sideTabs = it)) }
+                    val roomy = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } >= 600.dp
+                    val ways = listOfNotNull(HomeNavigationStyle.TABS to stringResource(Res.string.prefs_navigation_tabs), (HomeNavigationStyle.SIDE to stringResource(Res.string.prefs_side_tabs_title)).takeIf { roomy },
+                        HomeNavigationStyle.SIDEBAR to stringResource(Res.string.prefs_navigation_sidebar))
+                    PreferenceRow(stringResource(Res.string.prefs_navigation_title), stringResource(Res.string.prefs_navigation_detail)) {
+                        PreferenceSelect(ways, value.navigation.takeIf { now -> ways.any { it.first == now } } ?: HomeNavigationStyle.TABS, "pref-navigation", "navigation") { onChange(value.copy(navigation = it)) }
+                    }
+                    PreferenceDivider()
+                    if (value.navigation == HomeNavigationStyle.TABS) {
+                        PreferenceRow(stringResource(Res.string.prefs_bar_title), stringResource(Res.string.prefs_bar_detail)) {
+                            PreferenceSelect(listOf(false to "Material 3", true to stringResource(Res.string.prefs_bar_glass)), value.glassBar, "pref-bar", "bar") { onChange(value.copy(glassBar = it)) }
                         }
                         PreferenceDivider()
                     }

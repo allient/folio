@@ -26,6 +26,8 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.focus.onFocusChanged
@@ -95,7 +97,7 @@ internal enum class Symbol(val icon: ImageVector) {
     All(FolioIcons.Grid), Star(FolioIcons.Favorite), Clock(FolioIcons.Recent), Chat(FolioIcons.Chat), Hub(FolioIcons.Template), Tag(FolioIcons.Tag),
     Search(FolioIcons.Search), Menu(Lucide.Menu), Back(FolioIcons.Back), Plus(FolioIcons.Plus), Close(FolioIcons.Close), More(Lucide.Menu),
     Download(Lucide.Download), ChevronDown(FolioIcons.Down), Today(FolioIcons.Timer), Cards(FolioIcons.Flashcards), Smartphone(Lucide.Smartphone), ChevronRight(FolioIcons.Right), ChevronLeft(FolioIcons.Left), Calendar(FolioIcons.Calendar),
-    Check(FolioIcons.Check), Gear(FolioIcons.Settings), Info(FolioIcons.Info), Book(FolioIcons.Book), Notes(FolioIcons.Library),
+    Check(FolioIcons.Check), Gear(FolioIcons.Settings), Info(FolioIcons.Info), Sidebar(FolioIcons.Sidebar), Book(FolioIcons.Book), Notes(FolioIcons.Library),
     Dots(Lucide.EllipsisVertical), Moon(FolioIcons.Night), Sun(FolioIcons.Light), Select(Lucide.SquareCheck), Open(Lucide.ExternalLink),
     // Create menu: one distinct icon per action.
     NewNotebook(FolioIcons.Notebook), NewCanvas(FolioIcons.Canvas), NewFolder(FolioIcons.FolderNew), Scan(FolioIcons.Scan),
@@ -207,6 +209,10 @@ fun NotebookHome(
     /** The window with the tags is open. */
     var choosingTag by rememberSaveable { mutableStateOf(false) }
     var tag by rememberSaveable { mutableStateOf<String?>(null) }
+    /** The sidebar over a narrow screen is open, and the one beside a wide screen stays. */
+    var drawerOpen by rememberSaveable { mutableStateOf(false) }
+    var sidebarPinned by rememberSaveable { mutableStateOf(true) }
+    var foldedPlaces by rememberSaveable(saver = listSaver<MutableState<Set<String>>, String>({ it.value.toList() }, { mutableStateOf(it.toSet()) })) { mutableStateOf(setOf()) }
     var menu by remember { mutableStateOf(false) }
     var sortMenu by remember { mutableStateOf(false) }
     var fabMenu by remember { mutableStateOf(false) }
@@ -259,8 +265,9 @@ fun NotebookHome(
     // Resolved when shown, so the message is in the current app language.
     var notice by remember { mutableStateOf<(@Composable () -> String)?>(null) }
     val exitSelection = { selecting = false; selected = emptySet() }
-    DisposableEffect(screen, search.isEmpty(), folderId, tag, selecting, view, dragArmedId) {
+    DisposableEffect(screen, search.isEmpty(), folderId, tag, selecting, view, dragArmedId, drawerOpen) {
         onBackAction(when {
+            drawerOpen -> ({ drawerOpen = false })
             screen == "search" && search.isNotEmpty() -> ({ search = "" })
             screen == "about" -> ({ screen = "preferences" })
             screen != "home" -> ({ screen = "home" })
@@ -381,12 +388,15 @@ fun NotebookHome(
     BoxWithConstraints(Modifier.fillMaxSize().background(HomeBackground).onGloballyPositioned { rootOrigin = it.boundsInRoot().topLeft }) {
         // Asked of the window, not of the room left in it: the keyboard makes an upright screen wider than tall.
         val window = LocalWindowInfo.current.containerSize
-        val rail = maxWidth >= 600.dp && (preferences.sideTabs || window.width > window.height)
+        val sidebar = preferences.navigation == HomeNavigationStyle.SIDEBAR
+        val sidebarBeside = sidebar && sidebarPinned && maxWidth >= 720.dp
+        /** Something stands at the side of the page: the rail or the sidebar. */
+        val rail = if (sidebar) sidebarBeside else maxWidth >= 600.dp && (preferences.navigation == HomeNavigationStyle.SIDE || window.width > window.height)
         val tablet = maxWidth >= 600.dp
         val railShown = rail && screen in mainScreens
-        val compactBar = maxWidth < 560.dp
+        val compactBar = (if (sidebarBeside) maxWidth - SidebarWidth else maxWidth) < 560.dp
         val go: (String) -> Unit = { key ->
-                exitSelection(); search = ""; tag = null; dragArmedId = null; notice = null
+                exitSelection(); search = ""; tag = null; dragArmedId = null; notice = null; drawerOpen = false
                 when {
                     key != "home" && key in mainScreens -> changeScreen(key)
                     key.startsWith("folder:") -> { screen = "home"; viewName = HomeView.Home.name; folderId = key.removePrefix("folder:") }
@@ -418,24 +428,41 @@ fun NotebookHome(
         val keyboard = WindowInsets.ime
         val typing by remember(density, keyboard) { derivedStateOf { keyboard.getBottom(density) > 0 } }
         // An upright screen has its tabs in a bar at the bottom, a wide one (or any tablet, when asked) in a rail at the side.
-        val bottomBar = !rail && !selecting && !typing && screen in mainScreens
+        val bottomBar = !rail && !sidebar && !selecting && !typing && screen in mainScreens
         val bottomSpace = if (bottomBar) BottomBarHeight + 24.dp else 40.dp
         val barScroll = remember(density) { with(density) { BarOnScroll(24.dp.toPx(), 12.dp.toPx()) } }
         // Another place always opens with its tabs in sight.
         LaunchedEffect(screen, viewName, folderId, tag, segment, preferences.viewMode, bottomBar) { barScroll.show() }
         // Read only while drawing: the slide composes and lays out nothing.
         val barSlide = animateFloatAsState(if (bottomBar && barScroll.hidden) 1f else 0f, spring(stiffness = Spring.StiffnessMediumLow), label = "bar-slide")
+        // The calendar stands above the bar as a whole: what scrolls in it never goes under the bar.
+        val goesUnder = screen != "calendar"
+        val glass = bottomBar && preferences.glassBar
+        val ground = rememberGlassGround()
+        val showsThrough by remember { derivedStateOf { barSlide.value < 1f } }
+        var lookAgain by remember { mutableIntStateOf(0) }
+        val onMoved = remember { object : NestedScrollConnection { override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset { lookAgain++; return Offset.Zero } } }
         val tabs = HomeTab.shown(today != null, backups != null, calendar != null)
         // A tapped reminder opens its day, wherever the library was.
         LaunchedEffect(calendar?.asked) { if (calendar?.asked != null) go("calendar") }
         val onTab: (HomeTab) -> Unit = { tab -> go(tab.id) }
         val currentTab = HomeTab.of(screen, favorites)
-        CompositionLocalProvider(LocalRail provides railShown) {
-        Row(Modifier.fillMaxSize()) {
-            if (railShown) HomeRail(tabs, currentTab, onTab)
+        val sidebarPlace = when { screen != "home" -> screen; currentFolder != null -> "folder:${currentFolder.id}"; view == HomeView.Recent -> "recent"; else -> currentTab.id }
+        // The open folder is never hidden in the sidebar when it is opened from elsewhere.
+        LaunchedEffect(currentFolder?.id) { currentFolder?.let { foldedPlaces = foldedPlaces - folders.above(it.id) } }
+        val sidebarColumn: @Composable (Modifier, () -> Unit) -> Unit = { modifier, onHide ->
+            HomeSidebar(folders, sidebarPlace, trashItems.size, modifier, onSelect = go, onCreateFolder = { drawerOpen = false; editedFolderId = null; folderDialog = true }, onHide = onHide, tabs = tabs,
+                counts = { id -> liveNotes.count { placed(it.folderId) == id } + liveBooks.count { placed(it.folderId) == id } },
+                folded = foldedPlaces, onFold = { id -> foldedPlaces = if (id in foldedPlaces) foldedPlaces - id else foldedPlaces + id })
+        }
+        val wideEnough = maxWidth >= 720.dp
+        LaunchedEffect(wideEnough, sidebar) { if (wideEnough || !sidebar) drawerOpen = false }
+        CompositionLocalProvider(LocalRail provides railShown, LocalSidebarButton provides if (sidebar && !sidebarBeside) ({ if (wideEnough) sidebarPinned = true else drawerOpen = true }) else null) {
+        Row(Modifier.fillMaxSize().then(if (glass && goesUnder) Modifier.glassGround(ground) { showsThrough } else Modifier)) {
+            if (railShown) { if (sidebar) sidebarColumn(Modifier.width(SidebarWidth).fillMaxHeight()) { sidebarPinned = false } else HomeRail(tabs, currentTab, onTab) }
             Column(Modifier.weight(1f).fillMaxHeight()) {
                 if (screen == "home" && !rail) banner?.invoke()
-                Box(Modifier.weight(1f).fillMaxWidth().nestedScroll(barScroll)) {
+                Box(Modifier.weight(1f).fillMaxWidth().then(if (!goesUnder) Modifier else if (glass) Modifier.nestedScroll(barScroll).nestedScroll(onMoved) else Modifier.nestedScroll(barScroll))) {
                 when (if (screen == "today" && today == null || screen == "calendar" && calendar == null || screen == "backups" && backups == null) "home" else screen) {
                     "backups" -> backups?.invoke(bottomSpace)
                     "calendar" -> if (calendar != null) CalendarScreen(calendar, folders, bottomSpace, newEvent, { newEvent = false }) { exams -> onSettingsChange(settings.copy(folders = settings.folders.map { folder -> exams[folder.id]?.let { folder.copy(exam = it) } ?: folder })) }
@@ -536,7 +563,7 @@ fun NotebookHome(
                                 Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                                 if (nested) HomeIconButton(Symbol.Back, stringResource(Res.string.home_back_to_library), false, { if (tag != null) tag = null else { folderId = parentFolderId; viewName = HomeView.Home.name }; dragArmedId = null; notice = null }, tag = "back-to-library")
                                 // The mark stands at the top left: here, or at the top of the rail.
-                                val marked = !nested && !rail
+                                val marked = !nested && (!rail || LocalSidebarButton.current != null)
                                 if (marked) PageMark(Modifier.padding(start = 8.dp))
                                 PageTitle(heading, Modifier.weight(1f, fill = false).padding(start = if (nested) 2.dp else if (marked) 12.dp else 6.dp), small = compactBar)
                                 if (currentFolder != null) MenuCaret(stringResource(Res.string.home_folder_options), { detailsFolderId = currentFolder.id })
@@ -602,7 +629,7 @@ fun NotebookHome(
                             val compact = maxWidth < 480.dp
                             val pad = if (!grid) (if (compact) 4.dp else 14.dp) else if (compact) 20.dp else 28.dp
                             val gap = if (!grid) 12.dp else if (compact) 18.dp else 20.dp
-                            val cards = libraryGrid(maxWidth, rail, tablet, 140.dp, pad, gap)
+                            val cards = libraryGrid(maxWidth, rail || sidebar && window.width > window.height, tablet, 140.dp, pad, gap)
                             val columns = if (grid) cards.columns else 1
                             if (segment == "boards" && onOpenBoard != null) BoardsGrid(boards,
                                 grid, columns, table, pad, gap, boardPreview, formatDate, onOpenBoard, onRenameBoard, onDeleteBoard)
@@ -610,7 +637,7 @@ fun NotebookHome(
                             if (table != null && rows.isNotEmpty()) TableHeader(table, preferences.sort.takeIf { !recent }, { onPreferencesChange(preferences.copy(sort = it)) }, Modifier.padding(horizontal = pad))
                             val gridState = rememberLazyGridState()
                             LazyVerticalGrid(columns = GridCells.Fixed(columns), state = gridState, modifier = Modifier.weight(1f).fillMaxWidth().testTag("notebook-grid"), // The room under the filter scrolls away with the cards, so they pass right under its line.
-                                contentPadding = PaddingValues(start = pad, end = pad, top = if (favorites || selecting || (table != null && rows.isNotEmpty())) 4.dp else 12.dp, bottom = if (bottomBar) BottomBarHeight + 88.dp else if (rail && !selecting) 112.dp else 40.dp),
+                                contentPadding = PaddingValues(start = pad, end = pad, top = if (favorites || selecting || (table != null && rows.isNotEmpty())) 4.dp else 12.dp, bottom = if (bottomBar) BottomBarHeight + 88.dp else if ((rail || sidebar) && !selecting) 112.dp else 40.dp),
                                 horizontalArrangement = Arrangement.spacedBy(gap), verticalArrangement = Arrangement.spacedBy(if (grid) 18.dp else 0.dp)) {
                                     val entryTile: @Composable (Entry, TreeRow<Entry>?, Boolean) -> Unit = { entry, row, striped ->
                                         val mark = if (selecting && entry.key != "folder:root") entry.key in selected else null
@@ -725,10 +752,15 @@ fun NotebookHome(
         }
         if (bottomBar) {
             // Clipped to its own place, so it never slides over the system's bar. A keyboard that reaches it brings it back.
-            HomeBottomBar(tabs, currentTab, onTab, Modifier.align(Alignment.BottomCenter).onFocusChanged { if (it.hasFocus) barScroll.show() }.clipToBounds().graphicsLayer { translationY = size.height * barSlide.value })
+            val place = Modifier.align(Alignment.BottomCenter).onFocusChanged { if (it.hasFocus) barScroll.show() }.clipToBounds().graphicsLayer { translationY = size.height * barSlide.value }
+            if (glass) GlassBar(tabs, currentTab, onTab, ground.takeIf { goesUnder }, { barSlide.value }, { lookAgain }, place) else HomeBottomBar(tabs, currentTab, onTab, place)
         }
         // What is made in Favorites would not be one, so nothing is made there.
-        if (screen == "home" && !favorites && !selecting && (bottomBar || rail)) Box(Modifier.align(Alignment.BottomEnd).padding(end = if (rail) 24.dp else 16.dp, bottom = if (rail) 24.dp else BottomBarHeight + 16.dp).graphicsLayer { translationY = BottomBarHeight.toPx() * barSlide.value }) { createButton() }
+        if (screen == "home" && !favorites && !selecting && (bottomBar || rail || sidebar && !typing)) Box(Modifier.align(Alignment.BottomEnd).padding(end = if (rail) 24.dp else 16.dp, bottom = if (rail || sidebar) 24.dp else BottomBarHeight + 16.dp).graphicsLayer { translationY = BottomBarHeight.toPx() * barSlide.value }) { createButton() }
+        if (drawerOpen && sidebar && !wideEnough) {
+            Box(Modifier.fillMaxSize().background(com.allient.folio.FolioColors.Scrim.copy(alpha = .28f)).clickable(onClickLabel = stringResource(Res.string.home_close_sidebar)) { drawerOpen = false })
+            Surface(Modifier.fillMaxHeight().widthIn(max = 320.dp).fillMaxWidth(.84f), shadowElevation = 8.dp, color = HomeSidebarBackground, shape = RoundedCornerShape(topEnd = 24.dp, bottomEnd = 24.dp)) { sidebarColumn(Modifier.fillMaxSize()) { drawerOpen = false } }
+        }
         if (dragId != null) Surface(Modifier.offset { IntOffset((dragPoint.x - rootOrigin.x).roundToInt(), (dragPoint.y - rootOrigin.y).roundToInt()) }.widthIn(max = 180.dp), shadowElevation = 6.dp, color = style.soft, shape = RoundedCornerShape(style.card)) {
             Text(notebooks.firstOrNull { it.id == dragId }?.title.orEmpty(), Modifier.padding(12.dp), fontSize = 12.sp, lineHeight = 16.sp)
         }

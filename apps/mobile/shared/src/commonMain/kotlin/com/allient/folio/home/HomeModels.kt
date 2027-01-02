@@ -136,8 +136,10 @@ data class HomePreferences(
     val recentSearches: List<String> = emptyList(),
     /** Ask for the device's fingerprint, face or PIN to open Folio. Stored by the platform, which also does the asking. */
     val appLock: Boolean = false,
-    /** The tabs stand at the side of an upright tablet too, instead of in the bar at the bottom (issue #61). */
-    val sideTabs: Boolean = false,
+    /** [HomeNavigationStyle]: tabs, tabs at the side of an upright tablet too, or the sidebar with the folders (issue #61). */
+    val navigation: String = HomeNavigationStyle.TABS,
+    /** The bar at the bottom floats as a piece of glass ([GlassBar]) instead of Material's bar. */
+    val glassBar: Boolean = false,
 )
 
 /** [id] is stored; [name] is the English fallback, the UI shows [accentName]. */

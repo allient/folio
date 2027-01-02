@@ -76,7 +76,7 @@ internal enum class HomeTab(val id: String, val icon: Symbol, val filled: ImageV
 
 /** A tab's icon: the outline fills from its middle when the tab is chosen, with a small spring. */
 @Composable
-private fun TabIcon(tab: HomeTab, on: Boolean) {
+internal fun TabIcon(tab: HomeTab, on: Boolean) {
     val fill by animateFloatAsState(if (on) 1f else 0f, spring(stiffness = Spring.StiffnessMediumLow), label = "tab-fill")
     val size by animateFloatAsState(if (on) 1f else .92f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMediumLow), label = "tab-size")
     val tint = LocalContentColor.current
@@ -93,7 +93,7 @@ private fun TabIcon(tab: HomeTab, on: Boolean) {
 }
 
 @Composable
-private fun TabLabel(tab: HomeTab, on: Boolean) = Text(stringResource(tab.label), lineHeight = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+internal fun TabLabel(tab: HomeTab, on: Boolean) = Text(stringResource(tab.label), lineHeight = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
     // A long word ("Einstellungen") gets a little smaller on a narrow phone, never cut.
     autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 12.sp, stepSize = .5.sp),
     textAlign = TextAlign.Center, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium)
@@ -109,9 +109,13 @@ internal val HeaderHeight = 72.dp
 internal fun ColumnScope.PageSheet(content: @Composable ColumnScope.() -> Unit) = Column(Modifier.weight(1f).fillMaxWidth()
     .then(if (LocalRail.current) Modifier.clip(RoundedCornerShape(topStart = 28.dp)).background(FolioColors.Sheet) else Modifier), content = content)
 
-/** Folio's mark at the top left of a tab's page on an upright screen; on a wide one it stands at the top of [HomeRail]. */
+/** Folio's mark at the top left of a tab's page on an upright screen; on a wide one it stands at the top of [HomeRail]. With the sidebar out of sight its button stands there. */
 @Composable
-internal fun PageMark(modifier: Modifier = Modifier) { if (!LocalRail.current) FolioSymbol(modifier.size(width = 27.dp, height = 30.dp), LocalHomeStyle.current.accent) }
+internal fun PageMark(modifier: Modifier = Modifier) {
+    val open = LocalSidebarButton.current
+    if (open != null) Box(modifier.width(30.dp).wrapContentSize(unbounded = true)) { HomeIconButton(Symbol.Sidebar, stringResource(Res.string.home_toggle_sidebar), false, open, tag = "toggle-sidebar") }
+    else if (!LocalRail.current) FolioSymbol(modifier.size(width = 27.dp, height = 30.dp), LocalHomeStyle.current.accent)
+}
 
 /** The title of a page of the library, in one look and colour on all of them. */
 @Composable
@@ -120,7 +124,8 @@ internal fun PageTitle(text: String, modifier: Modifier = Modifier, small: Boole
 
 /**
  * Puts the bottom bar away while the page is scrolled down, for more room, and brings it back as soon as it is scrolled up,
- * as Gmail and Google Play do. The bar only slides over the page: nothing is laid out again, so scrolling stays light.
+ * as Gmail and Google Play do. Only for a page that goes on under the bar: where everything stands above it (the calendar) it stays.
+ * The bar only slides over the page: nothing is laid out again, so scrolling stays light.
  * [away] and [back] are how far the page moves, in pixels, before it counts: a trembling finger changes nothing.
  */
 internal class BarOnScroll(private val away: Float, private val back: Float) : NestedScrollConnection {

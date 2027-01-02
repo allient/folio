@@ -3,6 +3,7 @@ package com.allient.folio
 import android.content.Context
 import com.allient.folio.home.AccentPresets
 import com.allient.folio.home.CornerStyles
+import com.allient.folio.home.HomeNavigationStyle
 import com.allient.folio.home.HomePreferences
 import com.allient.folio.home.HomeSort
 import com.allient.folio.home.RecentSearches
@@ -31,13 +32,15 @@ internal class HomePreferencesStore(private val context: Context) {
             ownColours = InkColours.decode(preferences.getString(OWN_COLOURS, null).orEmpty()),
             recentSearches = RecentSearches.decode(preferences.getString(SEARCHES, null).orEmpty()),
             appLock = AppLock.enabled(context),
-            sideTabs = preferences.getBoolean(SIDE_TABS, defaults.sideTabs),
+            // Up to 1.1.0 there was only a switch for the tabs at the side.
+            navigation = preferences.getString(NAVIGATION, null)?.takeIf { it in HomeNavigationStyle.all } ?: if (preferences.getBoolean(SIDE_TABS, false)) HomeNavigationStyle.SIDE else defaults.navigation,
+            glassBar = preferences.getBoolean(GLASS_BAR, defaults.glassBar),
         )
     }
 
     fun write(value: HomePreferences) {
         preferences.edit().putString(ACCENT, value.accent).putString(CORNERS, value.corners).putString(VIEW, value.viewMode)
-            .putString(SORT, value.sort).putBoolean(FULLSCREEN, value.startFullscreen).putBoolean(SIDE_TABS, value.sideTabs).putBoolean(INK_SEARCH, value.searchHandwriting).putInt(RETENTION, value.trashRetentionDays)
+            .putString(SORT, value.sort).putBoolean(FULLSCREEN, value.startFullscreen).putString(NAVIGATION, value.navigation).putBoolean(GLASS_BAR, value.glassBar).putBoolean(INK_SEARCH, value.searchHandwriting).putInt(RETENTION, value.trashRetentionDays)
             .putString(PROFESSION, value.profession).putString(THEME, value.theme).putString(DARK_BACKGROUND, value.darkBackground).putString(OWN_COLOURS, InkColours.encode(value.ownColours))
             .putString(SEARCHES, RecentSearches.encode(value.recentSearches)).apply()
     }
@@ -63,7 +66,9 @@ internal class HomePreferencesStore(private val context: Context) {
         const val CORNERS = "corners"
         const val VIEW = "view_mode"
         const val SORT = "sort"
-        const val SIDE_TABS = "side_tabs"
+        private const val SIDE_TABS = "side_tabs"
+        const val NAVIGATION = "navigation"
+        const val GLASS_BAR = "glass_bar"
         const val FULLSCREEN = "start_fullscreen"
         private const val INK_SEARCH = "search-handwriting"
         const val RETENTION = "trash_retention_days"

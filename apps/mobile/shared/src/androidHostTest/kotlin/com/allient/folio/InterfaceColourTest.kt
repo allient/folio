@@ -23,6 +23,7 @@ class InterfaceColourTest {
         "DeskObjects.kt" to Int.MAX_VALUE, "BookCover.kt" to 1, "PenArt.kt" to Int.MAX_VALUE, // cloth, paper and pens: drawn objects, the same in both themes
         "FolioIcons.kt" to 2, "FolioFilledIcons.kt" to 1, // an icon's paths, tinted where they are drawn
         "ReviewScreen.kt" to 1, // a cover on the page that is not the one asked
+        "GlassBar.kt" to 3, // the light and the shadow on the glass
         "FolioLoading.kt" to 2, // the pen that paints the mark
         "HomeModels.kt" to 8, // the accent presets
         "FolderEditorDialog.kt" to 4, // the folder drawing
