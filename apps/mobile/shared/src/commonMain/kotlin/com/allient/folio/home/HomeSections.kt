@@ -59,7 +59,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /** The library's filter, as the tabs of Google Play: plain words, the chosen one in the accent over a line that slides to it. */
 @Composable
-internal fun FilterTabs(options: List<Pair<String, String>>, selected: String, onSelect: (String) -> Unit, modifier: Modifier = Modifier) {
+internal fun FilterTabs(options: List<Pair<String, String>>, selected: String, onSelect: (String) -> Unit, modifier: Modifier = Modifier, small: Boolean = false) {
     val accent = LocalHomeStyle.current.accent
     val density = LocalDensity.current
     // Where each word begins and how wide it is, in pixels.
@@ -83,7 +83,7 @@ internal fun FilterTabs(options: List<Pair<String, String>>, selected: String, o
             val touches = remember { MutableInteractionSource() }
             Box(Modifier.onPlaced { val edge = with(density) { 14.dp.toPx() }; places[id] = it.positionInParent().x + edge to it.size.width - 2 * edge }
                 .clickable(touches, indication = null) { onSelect(id) }.heightIn(min = 48.dp).testTag("segment-$id").semantics { contentDescription = label; this.selected = on; role = Role.Tab }, contentAlignment = Alignment.Center) {
-                Text(label, Modifier.clip(RoundedCornerShape(10.dp)).indication(touches, PressIndication).padding(horizontal = 14.dp, vertical = 8.dp), fontSize = 15.sp, lineHeight = 20.sp, maxLines = 1,
+                Text(label, Modifier.clip(RoundedCornerShape(10.dp)).indication(touches, PressIndication).padding(horizontal = 14.dp, vertical = 8.dp), fontSize = if (small) 13.sp else 15.sp, lineHeight = 20.sp, maxLines = 1,
                     color = ink, fontWeight = FontWeight.Medium)
             }
         }
