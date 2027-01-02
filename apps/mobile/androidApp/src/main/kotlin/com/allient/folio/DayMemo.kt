@@ -193,10 +193,10 @@ private fun MemoPage(repository: NotebookViewModel, day: Int, hand: CalendarPen,
     DisposableEffect(Unit) { onDispose { canvas?.flushInput() } }
 }
 
-private val MEMO_PAPERS = listOf("blank", "todo", "day-plan")
+private val MEMO_PAPERS = listOf("blank", "todo", "daily")
 
-/** The paper a day without a page starts on. */
-internal fun memoPaper(calendar: SharedPreferences): String = calendar.getString("memo-paper", null)?.takeIf { it in MEMO_PAPERS } ?: "blank"
+/** The paper a day without a page starts on. Who had chosen Day plan, offered here before, goes on with the Daily planner; pages that have it keep it. */
+internal fun memoPaper(calendar: SharedPreferences): String = calendar.getString("memo-paper", null)?.let { if (it == "day-plan") "daily" else it }?.takeIf { it in MEMO_PAPERS } ?: "blank"
 
 /** How the person's pen writes, as set for the notebooks. */
 internal class MemoInput(private val preferences: SharedPreferences) {

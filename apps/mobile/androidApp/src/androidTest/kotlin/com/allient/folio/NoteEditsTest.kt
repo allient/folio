@@ -60,6 +60,13 @@ class NoteEditsTest {
         assertTrue(ownPage(more, day + 1) == null)
     }
 
+    @Test fun whoHadDayPlanGoesOnWithTheDailyPlanner() {
+        val settings = InstrumentationRegistry.getInstrumentation().targetContext.getSharedPreferences("memo-paper-test", 0)
+        fun paper(id: String?) = settings.edit().putString("memo-paper", id).commit().let { memoPaper(settings) }
+        assertEquals(listOf("blank", "todo", "daily", "daily", "blank"), listOf(null, "todo", "daily", "day-plan", "unknown").map(::paper))
+        settings.edit().clear().commit()
+    }
+
     @Test fun aDeletedMemoTakesOnlyItsPageAndComesBackWhole() {
         val day = CalendarDays.of(2027, 1, 13); val blank = NotebookPage(); val text = InkText(text = "typed", x = .1f, y = .1f)
         val one = withMemo(emptyList(), day, NotebookPage(id = "a"), ::title) { it.copy(strokes = listOf(stroke), texts = listOf(text)) }
