@@ -67,7 +67,6 @@
     <string name="calendar_todo">Tarefas</string>
     <string name="calendar_activity">Atividade</string>
     <string name="calendar_edit_todo">Editar tarefa</string>
-    <string name="calendar_year_memos">Todos os memos de %1$s</string>
     <string name="calendar_memo">Memo</string>
     <string name="calendar_week_start">A semana começa em</string>
     <string name="calendar_week">Semana</string>

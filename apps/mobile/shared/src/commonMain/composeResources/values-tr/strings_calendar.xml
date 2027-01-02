@@ -67,7 +67,6 @@
     <string name="calendar_todo">Yapılacaklar</string>
     <string name="calendar_activity">Çalışmalar</string>
     <string name="calendar_edit_todo">Yapılacağı düzenle</string>
-    <string name="calendar_year_memos">%1$s yılının tüm notları</string>
     <string name="calendar_memo">Günün notu</string>
     <string name="calendar_week_start">Haftanın ilk günü</string>
     <string name="calendar_week">Hafta</string>

@@ -102,9 +102,9 @@ internal val LyingSlot = 30.dp
 
 /** The eraser, in the middle of the bar beside the pens. It works like one: tap to use it, tap again for its settings. */
 @Composable
-internal fun BarEraser(inUse: Boolean, tag: String, width: Dp = 48.dp, onClick: () -> Unit) {
+internal fun BarEraser(inUse: Boolean, tag: String, width: Dp = 48.dp, art: Dp = 25.dp, onClick: () -> Unit) {
     val label = stringResource(R.string.editor_eraser)
-    val size by animateDpAsState(if (inUse) 28.dp else 25.dp, spring(dampingRatio = .7f, stiffness = Spring.StiffnessMediumLow), label = "eraser")
+    val size by animateDpAsState(if (inUse) art + 3.dp else art, spring(dampingRatio = .7f, stiffness = Spring.StiffnessMediumLow), label = "eraser")
     Box(Modifier.testTag("action-${stableControlSlug(tag)}").width(width).height(EditorBarHeight)
         .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onClick).semantics { contentDescription = label; selected = inUse }, contentAlignment = Alignment.Center) {
         EraserArt(Modifier.size(size))
@@ -430,7 +430,7 @@ internal fun EditorWriteBar(penCount: Int, compact: Boolean, writing: Boolean, b
         if (!compact) { History(undo, redo, HistorySlot); ChromeDivider() }
         pens(shownPens)
         ChromeDivider()
-        Box { BarEraser(erasing, eraserTag, slot, onEraser); if (writing || erasing) eraserNote() }
+        Box { BarEraser(erasing, eraserTag, slot, onClick = onEraser); if (writing || erasing) eraserNote() }
         // What is left is for the settings; their name is cut before Tools loses its place.
         if (tools == null) Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
             Row(verticalAlignment = Alignment.CenterVertically) {

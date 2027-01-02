@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
@@ -36,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -131,8 +133,9 @@ private fun MemoPage(repository: NotebookViewModel, day: Int, hand: CalendarPen,
                 var picking by remember { mutableStateOf(false) }
                 Row(Modifier.testTag("memo-pen").clickable(interactionSource = null, indication = null, role = Role.Button) { if (erasing) hand.erasing = false else picking = true }
                     .semantics { contentDescription = pen.label; selected = !erasing }, verticalAlignment = Alignment.CenterVertically) {
-                    StandingPen(pen.name, Color(pen.color), !erasing, first = true, last = true)
-                    LucideGlyph(FolioIcons.Down, Modifier.size(14.dp), FolioColors.Muted)
+                    // The pen of the notebook's bar, smaller: here the page is what matters.
+                    Box(Modifier.size(24.dp, EditorBarHeight), contentAlignment = Alignment.Center) { StandingPen(pen.name, Color(pen.color), !erasing, modifier = Modifier.requiredSize(PenSlot, EditorBarHeight).scale(.76f), first = true, last = true) }
+                    LucideGlyph(FolioIcons.Down, Modifier.size(12.dp), FolioColors.Muted)
                 }
                 DropdownMenu(picking, { picking = false }) {
                     pens.forEachIndexed { index, one ->
@@ -142,7 +145,7 @@ private fun MemoPage(repository: NotebookViewModel, day: Int, hand: CalendarPen,
                     }
                 }
             }
-            BarEraser(erasing, "memo-eraser", 44.dp) { hand.erasing = !erasing }
+            BarEraser(erasing, "memo-eraser", 40.dp, 18.dp) { hand.erasing = !erasing }
             if (!named) Spacer(Modifier.weight(1f))
             // What the page is printed with. The choice also goes for the days that have no page yet.
             Box {

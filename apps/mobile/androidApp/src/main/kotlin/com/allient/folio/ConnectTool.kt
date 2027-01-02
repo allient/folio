@@ -248,7 +248,7 @@ internal class ConnectTool(private val view: InkCanvasView) {
 
     // ---- The Shapes tool's own lines ----
 
-    /** A line or arrow of the Shapes tool ([kind], pixels) that starts or ends by a shape, as a connector holding it; null when it touches none. */
+    /** A line or arrow of the Shapes tool ([kind], pixels) that starts or ends by a shape, as a connector holding it, and an arrow as one in any case; null for a line that touches none. */
     fun joined(kind: ShapeKind, from: Offset, to: Offset, look: () -> InkStroke): InkStroke? {
         val style = ShapeConnections.lines[kind] ?: return null
         fun end(at: Offset): ShapeConnections.End? {
@@ -257,28 +257,17 @@ internal class ConnectTool(private val view: InkCanvasView) {
             return ShapeConnections.endAt(shape, side, width, height).takeIf { (it.at - at).getDistance() <= SNAP * d }
         }
         val a = end(from); val b = end(to)
-        if (a == null && b == null) return null
+        // An arrow is one wherever it stands, so its ends, words and look can be changed (issue #56); a plain line only when it holds a shape.
+        if (a == null && b == null && style.start == ConnectorEnd.None && style.end == ConnectorEnd.None) return null
         if ((from - to).getDistance() < 12f * d) return null
         return draw(look(), style, a ?: ShapeConnections.End(from), b ?: ShapeConnections.End(to))
     }
 
     /**
-     * The arrow a person drew ([drawn], page pixels) and held, neat, in the look of the pen. A straight one is the Shapes
-     * tool's; the others are connectors, so their points can be moved, and all of them hold the shapes they start or end by.
+     * The arrow a person drew ([drawn], page pixels) and held, neat, in the look of the pen: a connector, so its
+     * ends and points can be moved and it takes words, which holds the shapes it starts or ends by.
      */
     fun held(drawn: DrawnArrow, look: () -> InkStroke): InkStroke {
-        val kind = when {
-            drawn.path != ConnectorPath.Straight -> null
-            drawn.start == ConnectorEnd.Arrow && drawn.end == ConnectorEnd.Arrow -> ShapeKind.DoubleArrow
-            drawn.start == ConnectorEnd.Arrow && drawn.end == ConnectorEnd.None || drawn.start == ConnectorEnd.None && drawn.end == ConnectorEnd.Arrow -> ShapeKind.Arrow
-            else -> null
-        }
-        if (kind != null) {
-            val (a, b) = if (drawn.end == ConnectorEnd.None) drawn.to to drawn.from else drawn.from to drawn.to
-            joined(kind, a, b, look)?.let { return it }
-            val outline = ShapeGeometry.coded(kind, Offset(a.x / width, a.y / height), Offset(b.x / width, b.y / height), width, height, unbounded = view.infiniteCanvas)
-            return look().copy(points = outline.map { (at, code) -> InkPoint(at.x, at.y, code) }, engine = "shape-v1", brush = "Fineliner")
-        }
         fun end(at: Offset) = target(at, null)?.let { ShapeConnections.endAt(it, ShapeConnections.nearestSide(it, at, width, height), width, height) }
             ?.takeIf { (it.at - at).getDistance() <= SNAP * d } ?: ShapeConnections.End(at)
         val a = end(drawn.from); val b = end(drawn.to)

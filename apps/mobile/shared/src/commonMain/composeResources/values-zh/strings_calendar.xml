@@ -67,7 +67,6 @@
     <string name="calendar_todo">待办</string>
     <string name="calendar_activity">活动</string>
     <string name="calendar_edit_todo">编辑待办</string>
-    <string name="calendar_year_memos">%1$s 年的所有备忘</string>
     <string name="calendar_memo">备忘</string>
     <string name="calendar_week_start">每周起始日</string>
     <string name="calendar_week">周</string>

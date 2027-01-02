@@ -18,7 +18,7 @@ The **Calendar** tab shows a month with one chosen day, the whole year, whose mo
 - On a tablet a week and a day have the same two cards as the month, for the chosen day. In a week a tap on a day chooses it, a second one opens it.
 - The card of the day opens on **Activity**; **Events** is beside it.
 - **Memo**: on a tablet the day's page is there to write on at once, with one pen, an eraser and undo; a tap on the pen changes it for any other of the notebook's bar. The list button gives it a paper: **Blank**, **To-do list** or **Daily planner** (two lists to tick off, boxes and lines for notes); pages that have the earlier **Day plan** keep it; days without a page start on the last one chosen. The bin deletes the day's page after asking, and Undo brings it back. The filled button with the arrows opens the whole page with every tool.
-- **Write on this day** opens that same page on a phone. The pages of a year are one notebook ("Calendar 2027"): the notebook button beside the date opens it at the chosen day or the last page before it, so every memo of the year is there to turn through. Search, export, backups and the sync folder work as for any note.
+- **Write on this day** opens that same page on a phone. The pages of a year are one notebook ("Calendar 2027") in the library, so every memo of the year is there to turn through. Search, export, backups and the sync folder work as for any note.
 - **Start week on**, in the window of the settings button beside **Day**: the device's setting, Sunday, Saturday or Monday.
 - In a notebook, **Tools → Calendar** puts the open page on a day. The page stays where it is, and the day links to it. A copy of the page or the note is on no day.
 - The exam day of a folder (**Study**) shows too.

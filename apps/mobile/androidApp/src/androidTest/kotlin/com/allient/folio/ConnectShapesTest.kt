@@ -197,10 +197,14 @@ class ConnectShapesTest {
         canvas.drag(Offset(510f, 555f), Offset(800f, 1190f))
         val (from, to) = ends(canvas.arrow())
         assertAt(500f, 550f, from); assertAt(800f, 1200f, to)
-        // Away from any shape it is the same arrow as before.
+        // Away from any shape an arrow can be changed the same way (issue #56); a line stays a plain one.
         canvas.selectedStrokeIds = emptySet()
         canvas.drag(Offset(100f, 1500f), Offset(300f, 1700f))
-        assertEquals(StickyConnectors.Kind.Arrow, StickyConnectors.kind(canvas.strokes.last()))
+        val free = canvas.strokes.last(); assertEquals(ConnectorEnd.Arrow, ShapeConnections.style(free)!!.end)
+        assertAt(100f, 1500f, ends(free).first); assertAt(300f, 1700f, ends(free).second)
+        canvas.selectedStrokeIds = emptySet(); canvas.mode = CanvasMode.Shape; canvas.shapeKind = ShapeKind.Line
+        canvas.drag(Offset(100f, 1750f), Offset(300f, 1850f))
+        assertEquals(StickyConnectors.Kind.Line, StickyConnectors.kind(canvas.strokes.last()))
     }
 
     @Test fun aTapOnBarePaperWithTheShapesToolLeavesNothing() = onBoth { canvas ->

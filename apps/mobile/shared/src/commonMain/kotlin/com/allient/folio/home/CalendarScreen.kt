@@ -217,7 +217,7 @@ internal fun CalendarScreen(host: CalendarHost, folders: List<NoteFolder>, botto
             }
             PageSheet {
                 if (!wide) ViewTabs(view, Modifier.padding(horizontal = pad - 14.dp)) { viewId = it }
-                Row(Modifier.fillMaxWidth().padding(start = pad, end = pad - 12.dp, bottom = if (inPlace) 4.dp else 0.dp).heightIn(min = if (inPlace) 40.dp else 56.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().padding(start = pad, end = pad - 12.dp, bottom = if (inPlace) 4.dp else 0.dp).then(if (inPlace) Modifier.height(44.dp) else Modifier.heightIn(min = 56.dp)), verticalAlignment = Alignment.CenterVertically) {
                     val heading = when (view) { CalendarView.Year -> date.year.toString(); CalendarView.Day -> words.fullDay(day)
                         // Beside the pen's tools there is room for the year only where it says something.
                         CalendarView.Week -> if (date.year == CalendarDays.date(host.today).year) words.month(date.month) else words.monthYear(date.year, date.month)
@@ -236,9 +236,6 @@ internal fun CalendarScreen(host: CalendarHost, folders: List<NoteFolder>, botto
                         else -> CalendarDays.date(host.today).let { it.year == date.year && (view == CalendarView.Year || it.month == date.month) }
                     }
                     if (!here) TextButton({ day = host.today }, Modifier.heightIn(min = if (inPlace) 40.dp else 48.dp).testTag("calendar-today")) { Text(stringResource(Res.string.calendar_today)) }
-                    // Every memo of the year is a page of one notebook: it opens where the chosen day is, or at the last one before it.
-                    val memos = remember(host.pages, date.year) { host.pages.filterKeys { CalendarDays.date(it).year == date.year }.mapNotNull { (on, pages) -> pages.firstOrNull { it.own }?.let { on to it } }.sortedBy { it.first } }
-                    if (memos.isNotEmpty()) HomeIconButton(Symbol.NewNotebook, stringResource(Res.string.calendar_year_memos, date.year.toString()), false, { host.onOpenPage((memos.lastOrNull { it.first <= day } ?: memos.first()).second) }, tag = "calendar-year-memos", small = inPlace)
                     HomeIconButton(Symbol.ChevronLeft, stringResource(Res.string.calendar_previous), false, { move(-1) }, tag = "calendar-previous", small = inPlace)
                     HomeIconButton(Symbol.ChevronRight, stringResource(Res.string.calendar_next), false, { move(1) }, tag = "calendar-next", small = inPlace)
                 }

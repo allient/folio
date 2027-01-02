@@ -161,6 +161,25 @@ class InkCanvasViewTest {
         assertEquals("The point that was dragged", top.y - 120f, moved.minOf { it.y }, 2f); assertEquals(way.size, moved.size)
     } }
 
+    // Issue #56: level and upright arrows could only be stretched as a box.
+    @Test fun aHeldStraightArrowIsChangedLikeTheOthers() = listOf(false, true).forEach { infinite -> onCanvas { canvas ->
+        canvas.infiniteCanvas = infinite; canvas.holdForShapes = true; canvas.brush = BrushStyle("Pen", 3f, android.graphics.Color.BLUE)
+        for ((tail, tip, head) in listOf(Triple(200f to 500f, 700f to 500f, listOf(620f to 440f, 700f to 500f, 620f to 560f)), Triple(500f to 1100f, 500f to 600f, listOf(440f to 680f, 500f to 600f, 560f to 680f)),
+            Triple(700f to 500f, 200f to 500f, listOf(280f to 440f, 200f to 500f, 280f to 560f)))) {
+            canvas.strokes = emptyList(); canvas.mode = CanvasMode.Write; canvas.pen(tail, tip, *head.toTypedArray(), held = true)
+            val arrow = canvas.strokes.single(); val style = ShapeConnections.style(arrow)!!
+            assertEquals(ConnectorPath.Straight, style.path); assertEquals(setOf(ConnectorEnd.None, ConnectorEnd.Arrow), setOf(style.start, style.end))
+            canvas.mode = CanvasMode.Lasso; canvas.selectedStrokeIds = setOf(arrow.id)
+            canvas.send(MotionEvent.ACTION_DOWN, tip.first, tip.second, .5f)
+            for (step in 1..8) canvas.send(MotionEvent.ACTION_MOVE, tip.first + step * 15f, tip.second + step * 20f, .5f)
+            canvas.send(MotionEvent.ACTION_UP, tip.first + 120f, tip.second + 160f, 0f)
+            val now = canvas.strokes.single(); val ends = listOf(ShapeConnections.start(now, 1200f, 1920f), ShapeConnections.end(now, 1200f, 1920f))
+            fun near(x: Float, y: Float) = ends.any { kotlin.math.hypot(it.x - x, it.y - y) < 12f }
+            assertTrue("its tip went along: $ends", near(tip.first + 120f, tip.second + 160f)); assertTrue("its tail stayed: $ends", near(tail.first, tail.second))
+            canvas.connect.write(now.id, "yes", 16f, null); assertEquals("yes", canvas.connect.wordsOf(now.id)?.text)
+        }
+    } }
+
     @Test fun aHeldLineWithABarStaysABar() = onCanvas { canvas ->
         canvas.holdForShapes = true; canvas.brush = BrushStyle("Pen", 3f, android.graphics.Color.BLUE)
         canvas.pen(200f to 500f, 700f to 500f, 700f to 420f, 700f to 580f, held = true)
