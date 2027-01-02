@@ -17,6 +17,14 @@ class DayHoursTest {
         assertEquals(mapOf("class" to listOf(540, 630, 0, 2), "call" to listOf(600, 660, 1, 2), "walk" to listOf(630, 660, 0, 2), "lunch" to listOf(720, 780, 0, 1)), placed)
     }
 
+    @Test fun whatWasDoneCloseTogetherIsOneThing() {
+        fun groups(vararg items: Triple<String, Int, Int>) = DayHours.gather(items.toList(), 45) { a, b -> a == b }.map { group -> Triple(group.items.map { it.first }, group.from, group.to) }
+        assertEquals(listOf(Triple(listOf("a", "b", "c"), 600, 675), Triple(listOf("d"), 675, 720)), groups(Triple("b", 615, 620), Triple("a", 600, 605), Triple("c", 630, 640), Triple("d", 675, 680)))
+        // The same note again after a pause, but not another one, and not after a long time.
+        assertEquals(listOf(Triple(listOf("a", "a"), 600, 715), Triple(listOf("a"), 800, 845)), groups(Triple("a", 600, 610), Triple("a", 670, 675), Triple("a", 800, 801)))
+        assertEquals(listOf(Triple(listOf("z"), 1_395, 1_440)), groups(Triple("z", 1_438, 1_440)))
+    }
+
     @Test fun aMomentTakesALineAlsoAtTheEndOfTheDay() {
         assertEquals(mapOf("a" to listOf(100, 130, 0, 1), "z" to listOf(1_410, 1_440, 0, 1)), places(Triple("a", 100, 100), Triple("z", 1_438, 1_440)))
     }

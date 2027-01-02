@@ -119,7 +119,7 @@ class CalendarScreenTest {
                             hourPen = if (memo) { squares, hour, day, modifier, onTap, content -> HourPen(notes, { notes }, { notes = it }, squares, hour, day, hand!!, modifier, ::title, onTap, content) } else null,
                             onMove = { before, after, from, to, ink -> val had = notes; val then = HourInk.drag(had, before, after, from, to, ink, ::title); notes = then; { notes = HourInk.undrag(notes, had, then, before, ::title) } },
                             written = { day, minute -> HourInk.near(notes, day, minute).takeIf { it.isNotEmpty() }?.let { com.allient.folio.home.HandWritten(HourInk.begins(it)) { "By hand" } } },
-                            asked = asked, onAskedShown = { asked = null }, notes = worked, books = read, onOpenBook = { book = it }, clock = { "4:05 PM" },
+                            penTools = { day, written -> PenTools(hand!!, day, written) }, onHours = HourInk.days(notes), asked = asked, onAskedShown = { asked = null }, notes = worked, books = read, onOpenBook = { book = it }, clock = { "4:05 PM" },
                             memo = if (memo) { day, modifier -> Box(modifier.background(FolioColors.Surface).semantics { contentDescription = "memo of $day" }) } else null, outside = outside))
                 }
             } }
@@ -289,6 +289,17 @@ class CalendarScreenTest {
         }
     }
 
+    /** Notes worked on close together are one block that can be read, and a tap lists them. */
+    @Test fun whatWasDoneCloseTogetherIsListed() {
+        worked = mapOf(today to List(4) { DayNote("n$it", "p$it", "Note $it", at(today, 9, 20), times = listOf(Stretch(at(today, 9, 5 * it), at(today, 9, 5 * it + 3)))) })
+        calendar {
+            for (view in listOf("week", "day")) {
+                tap("segment-$view"); await("one block") { tag("calendar-done-several-$today-540")?.contentDescription == "Note 0, Note 1, Note 2, Note 3, 9:00 AM – 9:18 AM" }
+                opened = null; tap("calendar-done-several-$today-540"); tapText("Note 3"); await("the note") { opened == "p3" }
+            }
+        }
+    }
+
     @Test fun aTimeTypedWithTheNameIsSetAndADeletedEventComesBack() = calendar {
         tap("calendar-add"); type("Dentist 3pm"); await("the time") { text("3:00 PM") != null }
         click("Save"); await("the event") { events().singleOrNull()?.let { it.title == "Dentist" && it.minute == 15 * 60 && it.length == 60 } == true }
@@ -321,6 +332,9 @@ class CalendarScreenTest {
             await("the way back") { text("Undo") != null }; click("Undo")
             await("back") { events().first { it.id == "walk" }.minute == 9 * 60 }; assertEquals(9 * 60 + 42f, minute(ink()[0]), 6f)
             tap("segment-week"); val again = box("calendar-block-walk"); Thread.sleep(400)
+            assertNotNull("something to rub out", tag("action-hours-eraser"))
+            tap("home-calendar-next"); await("a week with nothing written") { tag("action-hours-eraser") == null }
+            tap("home-calendar-previous"); await("back") { tag("action-hours-eraser") != null && tag("calendar-block-walk") != null }; Thread.sleep(400)
             touch(pen, again.left + 10f to again.exactCenterY() + hour * 5, again.left + 50f to again.exactCenterY() + hour * 5); await("in the week too") { ink().size == 3 }
             assertEquals(today, HourInk.read(notes, HourSquares(today, 1, 2f)).last().day); assertEquals(14 * 60 + 30f, minute(ink()[2]), 6f)
         }
@@ -350,6 +364,8 @@ class CalendarScreenTest {
             CalendarEvent(day = today, title = "Gym", minute = 18 * 60), CalendarEvent(day = today, title = "Call home", minute = 20 * 60))) all = CalendarNotes.save(all, event, ::title)
         notes = all
         worked = listOf(-9, -6, -5, -1, 0, 1).associate { today + it to List(1 + (it + 9) % 4) { n -> DayNote(all[1].id, "physics", listOf("Physics", "Lab report", "Meeting notes", "Ideas")[n], 0, listOf(WorkedPage("physics", 1)), made = n == 1, times = listOf(Stretch(at(today + it, 9 + 2 * n), at(today + it, 9 + 2 * n, 50)))) } }
+        // An evening with one note after another.
+        worked = worked + (today + 1 to List(6) { n -> DayNote(all[1].id + n, "physics", listOf("From memory: The universe", "Notes", "Math", "Ideas", "Notebook", "Trip")[n], 0, times = listOf(Stretch(at(today + 1, 15, 8 * n), at(today + 1, 15, 8 * n + 6)))) })
         read = listOf(today, today - 5).associateWith { listOf(DayBook("b", "Moby Dick", at(it, 13), 25 * 60_000L)) }
         calendar {
             for ((name, wide, night) in listOf(Triple("tablet", null, false), Triple("phone", 360, false), Triple("phone-dark", 360, true), Triple("dark", null, true))) {

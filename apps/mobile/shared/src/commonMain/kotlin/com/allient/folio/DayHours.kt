@@ -27,6 +27,19 @@ object DayHours {
         return placed
     }
 
+    /** Things done close together, as one from minute [from] to minute [to], in the order they were begun. */
+    class Group<T>(val items: List<Triple<T, Int, Int>>, val from: Int, val to: Int)
+
+    /** [items] with those put together that would lie over each other when each takes at least [least] minutes, and the [same] thing again after a short pause. */
+    fun <T> gather(items: List<Triple<T, Int, Int>>, least: Int, same: (T, T) -> Boolean): List<Group<T>> = buildList {
+        for (item in items.sortedBy { it.second }) {
+            val from = item.second.coerceIn(0, MINUTES - least); val to = item.third.coerceIn(from + least, MINUTES)
+            val last = lastOrNull()
+            if (last != null && (from < last.to || from <= last.to + least && last.items.all { same(it.first, item.first) })) set(lastIndex, Group(last.items + item, last.from, maxOf(last.to, to)))
+            else add(Group(listOf(item), from, to))
+        }
+    }
+
     /** [stretch] in minutes of [day], or null when it is on other days. [minuteOf] gives the minutes of local time since 1970 of an instant. */
     fun on(day: Int, stretch: Stretch, minuteOf: (Long) -> Long): IntRange? {
         val start = day * CalendarEvent.DAY_MINUTES

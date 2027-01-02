@@ -137,8 +137,8 @@ class CalendarHost(
     /** The days written on by hand, on their square of the month and on their hours. */
     val onMonth: Set<Int> = emptySet(),
     val onHours: Set<Int> = emptySet(),
-    /** The eraser and Undo, for a view without the bar of the memo. */
-    val penTools: (@Composable (day: Int) -> Unit)? = null,
+    /** The pen, the eraser and Undo, for a view without the bar of the memo: only while there is something [written] to use them on. */
+    val penTools: (@Composable (day: Int, written: Boolean) -> Unit)? = null,
     /** What is written by hand at an hour, or null where nothing is. */
     val written: ((day: Int, minute: Int) -> HandWritten?)? = null,
     /** Calendars from outside Folio, or null where there are none to be had. */
@@ -218,6 +218,7 @@ internal fun CalendarScreen(host: CalendarHost, folders: List<NoteFolder>, botto
                 PageMark(Modifier.padding(end = 12.dp))
                 PageTitle(stringResource(Res.string.nav_calendar), Modifier.weight(1f))
                 if (wide) ViewTabs(view) { viewId = it }
+                if (host.outside != null) HomeIconButton(Symbol.Gear, stringResource(Res.string.calendars_title), false, { calendars = true }, tag = "calendar-calendars")
             }
             PageSheet {
                 if (!wide) ViewTabs(view, Modifier.padding(horizontal = pad - 14.dp)) { viewId = it }
@@ -240,11 +241,10 @@ internal fun CalendarScreen(host: CalendarHost, folders: List<NoteFolder>, botto
                         else -> CalendarDays.date(host.today).let { it.year == date.year && (view == CalendarView.Year || it.month == date.month) }
                     }
                     if (!here) TextButton({ day = host.today }, Modifier.heightIn(min = 48.dp).testTag("calendar-today")) { Text(stringResource(Res.string.calendar_today)) }
-                    if (view == CalendarView.Week && inPlace) host.penTools?.invoke(day)
+                    if (view == CalendarView.Week && inPlace) CalendarDays.weekStart(day, words.firstWeekday).let { first -> host.penTools?.invoke(day, (first..first + 6).any { it in host.onHours }) }
                     // Every memo of the year is a page of one notebook: it opens where the chosen day is, or at the last one before it.
                     val memos = remember(host.pages, date.year) { host.pages.filterKeys { CalendarDays.date(it).year == date.year }.mapNotNull { (on, pages) -> pages.firstOrNull { it.own }?.let { on to it } }.sortedBy { it.first } }
                     if (memos.isNotEmpty()) HomeIconButton(Symbol.NewNotebook, stringResource(Res.string.calendar_year_memos, date.year.toString()), false, { host.onOpenPage((memos.lastOrNull { it.first <= day } ?: memos.first()).second) }, tag = "calendar-year-memos")
-                    if (host.outside != null) HomeIconButton(Symbol.Gear, stringResource(Res.string.calendars_title), false, { calendars = true }, tag = "calendar-calendars")
                     HomeIconButton(Symbol.ChevronLeft, stringResource(Res.string.calendar_previous), false, { move(-1) }, tag = "calendar-previous")
                     HomeIconButton(Symbol.ChevronRight, stringResource(Res.string.calendar_next), false, { move(1) }, tag = "calendar-next")
                 }

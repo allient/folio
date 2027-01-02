@@ -4,6 +4,7 @@ import android.content.Context
 import android.view.Gravity
 import android.view.MotionEvent
 import android.widget.FrameLayout
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.motionEventSpy
@@ -30,6 +32,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -138,11 +144,16 @@ internal class HourInkView(context: Context) : MonthInkView(context) {
     override fun dispatchTouchEvent(event: MotionEvent) = false
 }
 
-/** The eraser and Undo, for a view with no page of a day beside it. */
+/** The pen, the eraser and Undo, for a view with no page of a day beside it. They come with the first thing [written] there: before that there is nothing to rub out or take back. */
 @Composable
-internal fun PenTools(hand: CalendarPen, day: Int) = Row(verticalAlignment = Alignment.CenterVertically) {
-    BarEraser(hand.erasing, "hours-eraser") { hand.erasing = !hand.erasing }
-    InkToolButton(InkIcon.Undo, stringResource(R.string.editor_undo), { hand.undo(day) }, enabled = hand.canUndo(day), buttonSize = 48.dp, tint = if (!hand.canUndo(day)) FolioColors.Muted.copy(alpha = .5f) else ChromeInk, tag = "hours-undo")
+internal fun PenTools(hand: CalendarPen, day: Int, written: Boolean) = Row(verticalAlignment = Alignment.CenterVertically) {
+    if (hand.canUndo(day)) InkToolButton(InkIcon.Undo, stringResource(R.string.editor_undo), { hand.undo(day) }, buttonSize = 48.dp, tint = ChromeInk, tag = "hours-undo")
+    if (written || hand.erasing) {
+        val pen = hand.pen
+        StandingPen(pen.name, Color(pen.color), !hand.erasing, modifier = Modifier.testTag("hours-pen").clickable(interactionSource = null, indication = null, role = Role.Button) { hand.erasing = false }
+            .semantics { contentDescription = pen.label; selected = !hand.erasing }, first = true, last = true)
+        BarEraser(hand.erasing, "hours-eraser") { hand.erasing = !hand.erasing }
+    }
 }
 
 /** What is written by hand at an hour, to be read as the name of an event, or null where nothing is. */

@@ -10,6 +10,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -18,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -36,6 +38,7 @@ import com.allient.folio.CalendarDays
 import com.allient.folio.CalendarEvent
 import com.allient.folio.DayHours
 import com.allient.folio.DayPage
+import com.allient.folio.DropdownMenu
 import com.allient.folio.FolioColors
 import com.allient.folio.FolioIcons
 import com.allient.folio.HourMarks
@@ -62,11 +65,18 @@ private val Gutter: Dp @Composable get() = 60.dp * LocalDensity.current.fontScal
 /** The least room something takes among the hours, in minutes: a line of text. */
 private const val LEAST = 30
 
-/** The room for what is planned, which is written on, by that for what was done. */
-private const val PLANNED = 1.8f
+/** The same for what was done: two lines of text. In a day there is the time under the name. */
+private const val LEAST_DONE = 45
+private const val LEAST_DONE_DAY = 50
 
-/** Something among the hours: planned, or [done] then (a note worked on, a book read). */
-private class HourItem(val title: String, val time: String, val done: Boolean, val tag: String, val book: Boolean = false, val outside: Boolean = false, val calendar: OutsideCalendar? = null, val event: CalendarEvent? = null, val onOpen: () -> Unit)
+/** The room for what is planned, which is written on, by that for what was done. */
+private const val PLANNED = 1.2f
+
+/** Something among the hours: planned, or [done] then (a note worked on, a book read). With [all] it is several things done close together, and a tap lists them. */
+private class HourItem(val title: String, val time: String, val done: Boolean, val tag: String, val book: Boolean = false, val outside: Boolean = false, val calendar: OutsideCalendar? = null, val event: CalendarEvent? = null, val all: List<HourItem> = emptyList(), private val open: () -> Unit = {}) {
+    var listing by mutableStateOf(false)
+    val onOpen: () -> Unit = { if (all.isEmpty()) open() else listing = true }
+}
 
 /** The hours, and beside those of one day its page to write on, or under them the way to it. Upright there is room under the page for the day's [panel]. */
 @Composable
@@ -105,14 +115,21 @@ internal fun HoursView(host: CalendarHost, days: List<Int>, linesOf: @Composable
             val time = line.outside?.let { outsideTime(it, host.words) } ?: (host.words.time(from) + if (until >= 0) " – " + host.words.time(until % DayHours.MINUTES) else "")
             // One that has no end today goes on tomorrow when it is of another calendar; Folio's own just does not say.
             val to = if (until >= 0) until else if (line.outside != null && line.outside.event.end > line.outside.event.start) DayHours.MINUTES else from
-            Triple(HourItem(line.title, time, false, "calendar-block-${line.event?.id ?: line.title}", outside = line.outside != null, calendar = line.calendar, event = line.event) { line.event?.let(onEvent) ?: line.onOpen?.invoke() }, from, to)
+            Triple(HourItem(line.title, time, false, "calendar-block-${line.event?.id ?: line.title}", outside = line.outside != null, calendar = line.calendar, event = line.event, open = { line.event?.let(onEvent) ?: line.onOpen?.invoke() }), from, to)
         } }
         val done = remember(host.notes, host.books, days, host.words) { days.associateWith { day ->
+            fun span(from: Int, to: Int) = host.words.time(from % DayHours.MINUTES) + if (to > from) " – " + host.words.time(to % DayHours.MINUTES) else ""
             fun items(times: List<Stretch>, title: String, tag: String, book: Boolean, onOpen: () -> Unit) = times.mapNotNull { DayHours.on(day, it, host.minuteOf) }.map {
-                Triple(HourItem(title, host.words.time(it.first % DayHours.MINUTES) + if (it.last > it.first) " – " + host.words.time(it.last % DayHours.MINUTES) else "", true, tag, book, onOpen = onOpen), it.first, it.last)
+                Triple(HourItem(title, span(it.first, it.last), true, tag, book, open = onOpen), it.first, it.last)
             }
-            host.notes[day].orEmpty().flatMap { note -> items(note.times, note.title, "calendar-done-${note.noteId}", false) { host.onOpenPage(DayPage(note.noteId, note.pageId, note.title, own = false, written = true)) } } +
+            val each = host.notes[day].orEmpty().flatMap { note -> items(note.times, note.title, "calendar-done-${note.noteId}", false) { host.onOpenPage(DayPage(note.noteId, note.pageId, note.title, own = false, written = true)) } } +
                 host.books[day].orEmpty().flatMap { book -> items(book.times, book.title, "calendar-done-${book.bookId}", true) { host.onOpenBook(book.bookId) } }
+            // Side by side they would be too narrow to read.
+            DayHours.gather(each, if (one != null) LEAST_DONE_DAY else LEAST_DONE) { a, b -> a.tag == b.tag }.map { group ->
+                val things = group.items.map { it.first }.distinctBy { it.tag }; val first = things[0]
+                val time = span(group.items.minOf { it.second }, group.items.maxOf { it.third })
+                Triple(if (things.size == 1) HourItem(first.title, time, true, first.tag, first.book, open = first.onOpen) else HourItem(things.joinToString { it.title }, time, true, "calendar-done-several-$day-${group.from}", all = things), group.from, group.to)
+            }
         } }
         var instant by remember { mutableStateOf(nowMillis()) }
         LaunchedEffect(Unit) { while (true) { delay(30_000); instant = nowMillis() } }
@@ -160,6 +177,8 @@ internal fun HoursView(host: CalendarHost, days: List<Int>, linesOf: @Composable
                 Row(Modifier.fillMaxWidth().height(HourHeight * 24).drawBehind {
                     for (hour in 1..23) drawLine(line, Offset(gutter.toPx(), hour * tall), Offset(size.width, hour * tall), 1.dp.toPx())
                     val room = size.width - gutter.toPx()
+                    val here = days.indexOf(host.today)
+                    if (one == null && here >= 0) drawRect(FolioColors.Marker.copy(alpha = .09f), Offset(gutter.toPx() + room * here / days.size, 0f), Size(room / days.size, size.height))
                     for (at in if (one != null) listOf(0f, PLANNED / (PLANNED + 1)) else days.indices.map { it / days.size.toFloat() }) { val x = gutter.toPx() + room * at; drawLine(line, Offset(x, 0f), Offset(x, size.height), 1.dp.toPx()) }
                 }) {
                     Box(Modifier.width(Gutter).fillMaxHeight().clearAndSetSemantics {}) {
@@ -175,13 +194,14 @@ internal fun HoursView(host: CalendarHost, days: List<Int>, linesOf: @Composable
                     val share = if (one != null) PLANNED else days.size.toFloat()
                     if (hourPen == null) Box(Modifier.weight(share).fillMaxHeight()) { names(null) }
                     else BoxWithConstraints(Modifier.weight(share).fillMaxHeight()) {
+                        val across = maxWidth
                         hourPen(HourSquares(days.first(), days.size, maxWidth / days.size / HourHeight, FolioColors.dark), HourHeight, one ?: days.first(), Modifier.fillMaxSize(), { x, minute ->
                             // A dot of the pen is a tap on what is there.
-                            val column = (x * days.size).toInt().coerceIn(days.indices); val part = x * days.size - column
-                            val block = DayHours.lay(items(days[column]), LEAST).firstOrNull { minute in it.from until it.to && (part * it.columns).toInt() == it.column }
+                            val column = (x * days.size).toInt().coerceIn(days.indices); val part = (across / days.size) * (x * days.size - column)
+                            val block = spots(items(days[column]), across / days.size, one != null).firstOrNull { minute in it.from until it.to && part >= it.x && part < it.x + it.width }
                             if (block != null) block.item.onOpen() else onAdd(days[column], minute)
                         }) { ink, marks ->
-                            Row(Modifier.fillMaxSize()) { days.forEach { day -> Grounds(items(day), Modifier.weight(1f)) } }
+                            Row(Modifier.fillMaxSize()) { days.forEach { day -> Grounds(items(day), one != null, Modifier.weight(1f)) } }
                             ink(); names(marks)
                         }
                     }
@@ -202,6 +222,22 @@ internal fun HoursView(host: CalendarHost, days: List<Int>, linesOf: @Composable
 @Composable
 private fun LaneName(name: String, modifier: Modifier) = Text(name, modifier.padding(start = 8.dp), fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold, color = FolioColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
 
+/** The room of what was done during something planned, in a week: its stroke alone, so the plan can be read. */
+private val Strip = 14.dp
+
+/** Where one thing stands in a column as wide as it was laid out for. */
+private class Spot(val item: HourItem, val from: Int, val to: Int, val x: Dp, val width: Dp)
+
+/** The places of [items] in a column [width] wide. What overlaps shares it, but in a week, without [detail], a plan leaves only a [Strip] to what was done meanwhile. */
+private fun spots(items: List<Triple<HourItem, Int, Int>>, width: Dp, detail: Boolean): List<Spot> {
+    if (detail) return DayHours.lay(items, LEAST).map { Spot(it.item, it.from, it.to, width / it.columns * it.column, width / it.columns) }
+    val (done, plans) = items.partition { it.first.done }.let { (done, plans) -> DayHours.lay(done, LEAST) to DayHours.lay(plans, LEAST) }
+    return done.map { one -> Spot(one.item, one.from, one.to, 0.dp, if (plans.any { it.from < one.to && it.to > one.from }) Strip else width) } + plans.map { plan ->
+        val beside = if (done.any { it.from < plan.to && it.to > plan.from }) Strip else 0.dp; val each = (width - beside) / plan.columns
+        Spot(plan.item, plan.from, plan.to, beside + each * plan.column, each)
+    }
+}
+
 /** The hours of one column, with what is there. */
 @Composable
 private fun Lane(items: List<Triple<HourItem, Int, Int>>, words: Boolean, detail: Boolean, day: Int, days: List<Int>, names: CalendarWords, modifier: Modifier, onFree: ((day: Int, minute: Int) -> Unit)?, onMove: ((CalendarEvent, day: Int, minute: Int, ink: Set<String>?) -> Unit)?, onAny: (() -> Unit)? = null, marks: HourMarks? = null) {
@@ -215,23 +251,23 @@ private fun Lane(items: List<Triple<HourItem, Int, Int>>, words: Boolean, detail
         val width = maxWidth - 3.dp
         // What is written belongs to what is planned: work done meanwhile, beside it in a week, takes no part of that.
         val plans = if (marks == null) emptyMap() else DayHours.lay(items.filter { !it.first.done }, LEAST).associateBy { it.item }
-        DayHours.lay(items, LEAST).forEach { block ->
-            val item = block.item; val each = width / block.columns; val height = HourHeight * ((block.to - block.from) / 60f)
+        spots(items, width, detail).forEach { block ->
+            val item = block.item; val height = HourHeight * ((block.to - block.from) / 60f)
             val event = item.event
             // Where it is written by hand, that is its name; the same in type would only lie over it.
-            val plan = plans[item] ?: block; val left = plan.column / plan.columns.toFloat(); val right = (plan.column + 1) / plan.columns.toFloat()
+            val plan = plans[item]; val left = plan?.let { it.column / it.columns.toFloat() } ?: 0f; val right = plan?.let { (it.column + 1) / it.columns.toFloat() } ?: 1f
             val named = marks?.written(day, block.from, minOf(block.to, block.from + if (detail) 42 else 24), left, right) == true && !item.done
-            if (event == null || onMove == null) Block(item, words && !named, detail, height, Modifier.offset(x = 2.dp + each * block.column, y = HourHeight * (block.from / 60f)).size(each, height).padding(1.dp), bare, onAny ?: item.onOpen)
+            if (event == null || onMove == null) Block(item, words && !named && block.width > Strip, detail, height, Modifier.offset(x = 2.dp + block.x, y = HourHeight * (block.from / 60f)).size(block.width, height).padding(1.dp), bare, onAny ?: item.onOpen)
             else key(event.id) {
                 val lifted = held?.id == event.id; val density = LocalDensity.current
                 // To the quarter of an hour, on this day or, for what does not come back, on another one of the week.
                 fun minute() = DayHours.moved(event.minute, event.length, with(density) { by.y.toDp() } / HourHeight * 60)
                 fun column() = if (event.repeat.isEmpty()) (days.indexOf(day) + (with(density) { by.x.toDp() } / maxWidth).roundToInt()).coerceIn(days.indices) else days.indexOf(day)
                 val drop by rememberUpdatedState { if (minute() != event.minute || days[column()] != day) onMove(event, days[column()], minute(), marks?.on(day, block.from, block.to, left, right)) }
-                val now = if (lifted) HourItem(item.title, names.time(minute()), false, item.tag, event = event, onOpen = item.onOpen) else item
+                val now = if (lifted) HourItem(item.title, names.time(minute()), false, item.tag, event = event, open = item.onOpen) else item
                 Block(now, words && (!named || lifted), detail || lifted, if (lifted) maxOf(height, 44.dp) else height,
                     (if (lifted) Modifier.zIndex(1f).offset(x = 2.dp + maxWidth * (column() - days.indexOf(day)), y = HourHeight * (minute() / 60f)).size(width, maxOf(height, 44.dp)).shadow(6.dp, RoundedCornerShape(8.dp))
-                    else Modifier.offset(x = 2.dp + each * block.column, y = HourHeight * (block.from / 60f)).size(each, height).padding(1.dp)).pointerInput(event.id) {
+                    else Modifier.offset(x = 2.dp + block.x, y = HourHeight * (block.from / 60f)).size(block.width, height).padding(1.dp)).pointerInput(event.id) {
                         detectDragGesturesAfterLongPress(onDragStart = { held = event; by = Offset.Zero; haptic.performHapticFeedback(HapticFeedbackType.LongPress) },
                             onDragEnd = { drop(); held = null }, onDragCancel = { held = null }) { change, amount -> change.consume(); by += amount }
                     }, bare && !lifted, item.onOpen)
@@ -242,27 +278,37 @@ private fun Lane(items: List<Triple<HourItem, Int, Int>>, words: Boolean, detail
 
 /** The grounds alone of what stands in a column: the pen's ink lies over them and under the names. */
 @Composable
-private fun Grounds(items: List<Triple<HourItem, Int, Int>>, modifier: Modifier) = BoxWithConstraints(modifier.fillMaxHeight()) {
+private fun Grounds(items: List<Triple<HourItem, Int, Int>>, detail: Boolean, modifier: Modifier) = BoxWithConstraints(modifier.fillMaxHeight()) {
     val width = maxWidth - 3.dp
-    DayHours.lay(items, LEAST).forEach { block -> val each = width / block.columns
-        Box(Modifier.offset(x = 2.dp + each * block.column, y = HourHeight * (block.from / 60f)).size(each, HourHeight * ((block.to - block.from) / 60f)).padding(1.dp).ground(block.item))
+    spots(items, width, detail).forEach { block ->
+        Box(Modifier.offset(x = 2.dp + block.x, y = HourHeight * (block.from / 60f)).size(block.width, HourHeight * ((block.to - block.from) / 60f)).padding(1.dp).ground(block.item))
     }
 }
 
 @Composable
 private fun Modifier.ground(item: HourItem): Modifier {
     val style = LocalHomeStyle.current; val shape = RoundedCornerShape(8.dp)
-    return clip(shape).background(if (item.done || item.outside) FolioColors.Surface else style.soft).border(1.dp, if (item.done || item.outside) FolioColors.Hairline else style.soft, shape)
+    return clip(shape).background(if (item.outside) FolioColors.Surface else if (item.done) FolioColors.SurfaceRaised else style.soft).then(if (item.outside) Modifier.border(1.dp, FolioColors.Hairline, shape) else Modifier)
 }
 
-/** What is planned lies on a soft ground; what was done has a stroke of the accent at its side, as written there. In a week, without [detail], the name has all the room: its place says the time. */
+/** What is planned lies on a soft ground; what was done on a grey one, with a stroke of the accent at its side. In a week, without [detail], the name has all the room: its place says the time. */
 @Composable
 private fun Block(item: HourItem, words: Boolean, detail: Boolean, height: Dp, modifier: Modifier, bare: Boolean, onOpen: () -> Unit) {
     val style = LocalHomeStyle.current; val label = item.title + ", " + item.time
     Row(modifier.then(if (bare) Modifier.clip(RoundedCornerShape(8.dp)) else Modifier.ground(item))
         .clickable(role = Role.Button, onClick = onOpen).testTag(item.tag).clearAndSetSemantics { contentDescription = label; role = Role.Button; onClick { onOpen(); true } }) {
-        if (item.done) Box(Modifier.width(4.dp).fillMaxHeight().background(style.accent))
-        if (words) Column(Modifier.weight(1f).padding(start = 5.dp, end = 3.dp, top = 4.dp)) {
+        if (item.done) Box(Modifier.padding(start = 4.dp, top = 5.dp, bottom = 5.dp).width(3.dp).fillMaxHeight().background(style.accent, CircleShape))
+        if (item.all.isNotEmpty()) DropdownMenu(item.listing, { item.listing = false }) { item.all.forEach { one ->
+            DropdownMenuItem({ Column { Text(one.title, fontSize = 15.sp, lineHeight = 20.sp, maxLines = 2, overflow = TextOverflow.Ellipsis); Text(one.time, fontSize = 13.sp, lineHeight = 18.sp, color = FolioColors.Muted) } },
+                { item.listing = false; one.onOpen() }, Modifier.widthIn(max = 320.dp).testTag(one.tag), leadingIcon = { LucideGlyph(if (one.book) FolioIcons.Book else FolioIcons.Pencil, Modifier.size(18.dp), style.accent) })
+        } }
+        if (words && item.all.isNotEmpty()) Column(Modifier.weight(1f).padding(start = 5.dp, end = 3.dp, top = 4.dp)) {
+            // A name on each line, and how many more there are.
+            val lines = ((height - 8.dp) / 16.dp).toInt().coerceAtLeast(1); val shown = if (item.all.size <= lines) item.all.size else (lines - 1).coerceAtLeast(1)
+            item.all.take(shown).forEach { Text(it.title, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold, color = FolioColors.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            if (item.all.size > shown) Text("+${item.all.size - shown}", fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium, color = FolioColors.Muted, maxLines = 1)
+        }
+        else if (words) Column(Modifier.weight(1f).padding(start = 5.dp, end = 3.dp, top = 4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (item.outside) Box(Modifier.padding(end = 4.dp)) { CalendarDot(item.calendar, 6) }
                 if (item.done && detail) LucideGlyph(if (item.book) FolioIcons.Book else FolioIcons.Pencil, Modifier.padding(end = 4.dp).size(12.dp), style.accent)
