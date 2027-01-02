@@ -19,8 +19,8 @@ import org.junit.Before
 import org.junit.Test
 import java.util.UUID
 
-/** While Scribble to erase is on, the top bar says so; the first erased ink is explained, and both turn it off (issue #43). */
-class ScribbleSignTest {
+/** Scribble to erase has no sign in the bar (issue #61): the first ink it erases is explained, and the note turns it off (issue #43). */
+class ScribbleNoteTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context: Context = instrumentation.targetContext
     private val editor = context.getSharedPreferences("editor", Context.MODE_PRIVATE)
@@ -31,7 +31,7 @@ class ScribbleSignTest {
     @Before fun setUp() {
         instrumentation.uiAutomation.run { serviceInfo = serviceInfo.apply { flags = flags or android.accessibilityservice.AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS } }
         editor.edit().putBoolean("penSeen", true).putBoolean("liveBeautify", false).putBoolean("fingerDrawing", false)
-            .putBoolean(ScribbleErase.ON, true).remove(ScribbleErase.EXPLAINED).remove(ScribbleErase.UNSIGNED).commit()
+            .putBoolean(ScribbleErase.ON, true).remove(ScribbleErase.EXPLAINED).commit()
         // Portrait, whichever way the device's own screen lies.
         for (rotation in listOf(UiAutomation.ROTATION_FREEZE_0, UiAutomation.ROTATION_FREEZE_90)) {
             instrumentation.uiAutomation.setRotation(rotation); Thread.sleep(1500)
@@ -49,7 +49,7 @@ class ScribbleSignTest {
     }
 
     @Test fun theFirstErasedInkIsExplainedAndUndoBringsItBack() = notebook("Single Page") {
-        assertTrue("Said while on", node(SIGN) != null)
+        assertTrue("No sign in the bar", node("action-scribble-to-erase") == null)
         assertTrue("Nothing to explain yet", node("scribble-note") == null)
         write(); scribble()
         await("the note") { node("scribble-note") != null }
@@ -59,27 +59,15 @@ class ScribbleSignTest {
         await("the note closed") { node("scribble-note") == null }
         scribble(); await("it erases again") { strokes() == 0 }
         Thread.sleep(600); assertTrue("Explained once", node("scribble-note") == null)
-        tap(SIGN); tap("scribble-off")
-        await("no sign") { node(SIGN) == null }
-        write(); scribble()
-        assertEquals("Off: the scribble is ink", 2, strokes())
-        Thread.sleep(500); assertTrue(!editor.getBoolean(ScribbleErase.ON, true))
-    }
-
-    @Test fun theSignCanBeHiddenWhileItGoesOnErasing() = notebook("Single Page") {
-        tap(SIGN); tap("scribble-hide"); await("no sign") { node(SIGN) == null }
-        write(); scribble(); assertEquals("still erases", 0, strokes()); Thread.sleep(500); assertTrue("and says nothing", node("scribble-note") == null)
-        assertTrue(editor.getBoolean(ScribbleErase.ON, false))
-        val scribble = ScribbleErase(editor); assertTrue(!scribble.signed); scribble.turn(false); scribble.turn(true); assertTrue("turned on anew, it shows", scribble.signed)
     }
 
     @Test fun theNoteTurnsItOffInTheScrollLayout() = notebook("Scroll") {
         write(); scribble()
         tap("scribble-note-off")
-        await("no sign") { node(SIGN) == null }
-        assertTrue("No note", node("scribble-note") == null)
+        await("the note closed") { node("scribble-note") == null }
         write(); scribble()
         assertEquals("Off: the scribble is ink", 2, strokes())
+        Thread.sleep(500); assertTrue(!editor.getBoolean(ScribbleErase.ON, true))
     }
 
     @Test fun writingOnClosesTheNoteAndItComesBackNextTime() = notebook("Single Page") {
@@ -162,6 +150,4 @@ class ScribbleSignTest {
             is Set<*> -> putStringSet(key, value.filterIsInstance<String>().toSet())
         } }
     }.commit()
-
-    private companion object { const val SIGN = "action-scribble-to-erase" }
 }

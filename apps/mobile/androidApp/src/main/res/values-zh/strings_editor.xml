@@ -244,11 +244,9 @@
     <string name="editor_straight_highlighter_detail">荧光笔笔迹变为圆头直线</string>
     <string name="editor_scribble_erase">涂划擦除</string>
     <string name="editor_scribble_erase_detail">用钢笔在字迹上来回涂划</string>
-    <string name="editor_scribble_on">涂划擦除已开启</string>
     <string name="editor_scribble_off">关闭</string>
-    <string name="editor_scribble_hide">隐藏此图标</string>
     <string name="editor_scribble_erased">已被涂划擦除</string>
-    <string name="editor_scribble_erased_detail">涂划擦除已开启:用钢笔在内容上来回涂划会将其擦除。</string>
+    <string name="editor_scribble_erased_detail">用钢笔在内容上来回涂划会将其擦除。可在“手势”中关闭。</string>
     <string name="editor_touch_zoom">触摸缩放</string>
     <string name="editor_swipe_pages">左右滑动翻页</string>
     <string name="editor_customize_toolbar">自定义工具栏</string>

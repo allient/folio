@@ -2,13 +2,10 @@ package com.allient.folio
 
 import android.content.SharedPreferences
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -40,9 +37,6 @@ import kotlinx.coroutines.delay
 internal class ScribbleErase(private val preferences: SharedPreferences) {
     var on by mutableStateOf(preferences.getBoolean(ON, false))
         private set
-    /** Whether the bar says that it is on. Once hidden it stays so until the switch is turned on anew (issue #61). */
-    var signed by mutableStateOf(!preferences.getBoolean(UNSIGNED, false))
-        private set
     /** Something was just erased and the person has not been told about the switch yet. */
     var explaining by mutableStateOf(false)
         private set
@@ -50,13 +44,10 @@ internal class ScribbleErase(private val preferences: SharedPreferences) {
     fun turn(value: Boolean) {
         on = value
         if (!value) explaining = false
-        if (value) signed = true
-        preferences.edit().putBoolean(ON, value).putBoolean(UNSIGNED, !signed).apply()
+        preferences.edit().putBoolean(ON, value).apply()
     }
 
-    fun hideSign() { signed = false; preferences.edit().putBoolean(UNSIGNED, true).apply() }
-
-    fun erased() { if (on && signed && !preferences.getBoolean(EXPLAINED, false)) explaining = true }
+    fun erased() { if (on && !preferences.getBoolean(EXPLAINED, false)) explaining = true }
 
     /** Closes the explanation; with [understood] it does not come back. */
     fun close(understood: Boolean) {
@@ -66,42 +57,21 @@ internal class ScribbleErase(private val preferences: SharedPreferences) {
 
     companion object {
         const val ON = "scribbleErases"
-        const val UNSIGNED = "scribbleSignHidden"
         const val EXPLAINED = "scribbleExplained"
     }
 }
 
 /**
- * Beside the eraser while Scribble to erase is on: says so, and turns it off. The first time it erases something, a note
- * under it explains what happened. The note takes no focus, so the pen goes on writing; [edits] changing (the next
- * stroke) closes it, since Undo would no longer bring back what was erased.
+ * The first time Scribble to erase removes something, a note under the eraser explains what happened and where the switch
+ * is. It takes no focus, so the pen goes on writing; [edits] changing (the next stroke) closes it, since Undo would no
+ * longer bring back what was erased. Nothing else in the bar says that the switch is on (issue #61).
  */
 @Composable
-internal fun ScribbleSign(scribble: ScribbleErase, edits: Any?, onUndo: () -> Unit, tag: String) {
-    if (!scribble.on || !scribble.signed) return
-    var menu by remember { mutableStateOf(false) }
-    Box {
-        InkToolButton(InkIcon.Scribble, stringResource(R.string.editor_scribble_on), { scribble.close(understood = true); menu = true }, tag = tag,
-            buttonSize = BarSlot, iconSize = BarIcon, tint = MaterialTheme.colorScheme.primary)
-        DropdownMenu(menu, { menu = false }, Modifier.semantics { testTagsAsResourceId = true }) {
-            Column(Modifier.widthIn(max = 280.dp).padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(stringResource(R.string.editor_scribble_on), fontSize = 14.sp, fontWeight = FontWeight.Medium, color = ChromeInk)
-                Text(stringResource(R.string.editor_scribble_erase_detail), fontSize = 13.sp, color = ChromeMuted)
-            }
-            DropdownMenuItem({ Text(stringResource(R.string.editor_scribble_off), color = MaterialTheme.colorScheme.primary) },
-                { menu = false; scribble.turn(false) }, Modifier.testTag("scribble-off"))
-            DropdownMenuItem({ Text(stringResource(R.string.editor_scribble_hide)) }, { menu = false; scribble.hideSign() }, Modifier.testTag("scribble-hide"))
-        }
-        if (scribble.explaining) ScribbleNote(scribble, edits, onUndo)
-    }
-}
-
-@Composable
-private fun ScribbleNote(scribble: ScribbleErase, edits: Any?, onUndo: () -> Unit) {
+internal fun ScribbleNote(scribble: ScribbleErase, edits: Any?, onUndo: () -> Unit) {
     val shownAt = remember { edits }
     LaunchedEffect(edits) { if (edits !== shownAt) scribble.close(understood = false) }
     LaunchedEffect(Unit) { delay(NOTE_MILLIS); scribble.close(understood = true) }
-    Popup(Alignment.TopEnd, with(LocalDensity.current) { IntOffset(0, 52.dp.roundToPx()) }, properties = PopupProperties(focusable = false)) { PenReach {
+    Popup(Alignment.TopCenter, with(LocalDensity.current) { IntOffset(0, 52.dp.roundToPx()) }, properties = PopupProperties(focusable = false)) { PenReach {
         Surface(shape = MaterialTheme.shapes.medium, color = FolioColors.Surface, border = BorderStroke(1.dp, ChromeLine), shadowElevation = 6.dp,
             modifier = Modifier.padding(8.dp).widthIn(max = 320.dp).semantics { testTagsAsResourceId = true; liveRegion = LiveRegionMode.Polite }.testTag("scribble-note")) {
             Column(Modifier.padding(start = 16.dp, top = 12.dp, end = 8.dp, bottom = 4.dp)) {

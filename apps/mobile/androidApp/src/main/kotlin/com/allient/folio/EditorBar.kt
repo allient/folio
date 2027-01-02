@@ -408,16 +408,16 @@ internal fun writeBarWidth(penCount: Int): Dp = penStrip(penCount, MOST_PENS) + 
 
 /** The second row, what you write with: the pens ([pens], told how many may show), the eraser, a few tools, the look of the pen in use and, always last, All tools. */
 @Composable
-internal fun EditorWriteBar(penCount: Int, compact: Boolean, writing: Boolean, brush: BrushStyle, erasing: Boolean, undo: (() -> Unit)?, redo: (() -> Unit)?, onEraser: () -> Unit, scribbleSign: @Composable () -> Unit,
-    /** The Scribble to erase sign is there. */ scribbling: Boolean, /** Tools at the side that are on: they show here too, lit, and open their settings. */ on: List<RailItem>,
+internal fun EditorWriteBar(penCount: Int, compact: Boolean, writing: Boolean, brush: BrushStyle, erasing: Boolean, undo: (() -> Unit)?, redo: (() -> Unit)?, onEraser: () -> Unit, /** Hangs from the eraser and takes no room. */ eraserNote: @Composable () -> Unit,
+    /** Tools at the side that are on: they show here too, lit, and open their settings. */ on: List<RailItem>,
     optionsIcon: (@Composable () -> Unit)?, tools: List<RailItem>?, order: List<String>, allOpen: Boolean, onAll: () -> Unit, onBrush: (BrushStyle) -> Unit, onPenSettings: () -> Unit,
     options: String?, optionsColour: Int?, onOptions: () -> Unit, /** After Tools. */ end: (@Composable (Dp) -> Unit)? = null, pens: @Composable (Int) -> Unit,
 ) = BoxWithConstraints(Modifier.fillMaxWidth().height(EditorBarHeight).background(FolioColors.Surface)) {
     val roomy = maxWidth >= 1080.dp
-    // Beside the pens a phone keeps the eraser, the Scribble to erase sign, Tools and one more tool when they are up here.
+    // Beside the pens a phone keeps the eraser, Tools and one more tool when they are up here.
     val signs = on.take(if (compact) 2 else 4)
     val slot = if (compact) 48.dp else BarSlot
-    val taken = BarSlot * signs.size + (if (scribbling) slot else 0.dp) + if (end != null) slot else 0.dp
+    val taken = BarSlot * signs.size + if (end != null) slot else 0.dp
     // What stays beside the pens: undo, redo, the eraser and Tools with the lines between them (a phone has the first two in the row above), and three tools when they are up here.
     val beside = taken + 8.dp + slot * 2 + (if (compact) 0.dp else HistorySlot * 2) + ChromeDividerRoom * (if (compact) 1 else 2) + if (tools == null) 0.dp else ChromeDividerRoom + ToolSlot * (if (compact) 1 else 3)
     // The width and two colours, beside five pens. Where they don't fit the width goes, then the colours. Their room is kept with another tool too, so the pens never move.
@@ -430,8 +430,7 @@ internal fun EditorWriteBar(penCount: Int, compact: Boolean, writing: Boolean, b
         if (!compact) { History(undo, redo, HistorySlot); ChromeDivider() }
         pens(shownPens)
         ChromeDivider()
-        BarEraser(erasing, eraserTag, slot, onEraser)
-        if (writing || erasing) scribbleSign()
+        Box { BarEraser(erasing, eraserTag, slot, onEraser); if (writing || erasing) eraserNote() }
         // What is left is for the settings; their name is cut before Tools loses its place.
         if (tools == null) Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
             Row(verticalAlignment = Alignment.CenterVertically) {

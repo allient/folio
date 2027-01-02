@@ -2137,8 +2137,8 @@ internal fun NotebookEditor(
         @Composable fun Write() = EditorWriteBar(brushState.presets.size, compactBar, writing = mode == CanvasMode.Write && !selectedBrush.eraser && !laser.on, brush = selectedBrush, erasing = selectedBrush.eraser && mode == CanvasMode.Write && sheet == null,
             undo = if (undoStack.isNotEmpty() || beside.undoes(false)) ::undo else null, redo = if (redoStack.isNotEmpty() || beside.redoes(false)) ::redo else null,
             onEraser = { laser.on = false; if (selectedBrush.eraser && mode == CanvasMode.Write) sheet = "eraser" else selectEraser() },
-            scribbleSign = { ScribbleSign(scribble, undoStack.lastOrNull(), ::undo, tag = english.getString(R.string.editor_scribble_erase)) },
-            scribbling = scribble.on && scribble.signed, on = if (toolsAtSide) railItems(all = true, signs = true).filter { it.active && it.id !in PageModes } else emptyList(),
+            eraserNote = { if (scribble.explaining) ScribbleNote(scribble, undoStack.lastOrNull(), ::undo) },
+            on = if (toolsAtSide) railItems(all = true, signs = true).filter { it.active && it.id !in PageModes } else emptyList(),
             optionsIcon = when (mode) {
                 CanvasMode.Shape -> { { ShapeGlyph(shape, Modifier.size(22.dp, 20.dp), FolioColors.SageStrong) } }
                 CanvasMode.Lasso, CanvasMode.MoveSelection -> { { InkSymbol(InkIcon.Lasso, Modifier.size(20.dp), FolioColors.SageStrong) } }

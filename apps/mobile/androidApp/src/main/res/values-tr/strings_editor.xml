@@ -245,11 +245,9 @@
     <string name="editor_straight_highlighter_detail">Fosforlu kalem izleri yuvarlak uçlu düz çizgilere dönüşür</string>
     <string name="editor_scribble_erase">Karalayarak sil</string>
     <string name="editor_scribble_erase_detail">Kalemle yazının üzerini ileri geri karalayın</string>
-    <string name="editor_scribble_on">Karalayarak sil açık</string>
     <string name="editor_scribble_off">Kapat</string>
-    <string name="editor_scribble_hide">Bu simgeyi gizle</string>
     <string name="editor_scribble_erased">Karalamanızla silindi</string>
-    <string name="editor_scribble_erased_detail">Karalayarak sil açık: Kalemle bir şeyin üstünü karaladığınızda silinir.</string>
+    <string name="editor_scribble_erased_detail">Kalemle bir şeyin üstünü karaladığınızda silinir. Bunu Hareket bölümünden kapatabilirsiniz.</string>
     <string name="editor_touch_zoom">İki parmakla yakınlaştır</string>
     <string name="editor_swipe_pages">Sayfa değiştirmek için sola/sağa kaydır</string>
     <string name="editor_customize_toolbar">Araç çubuğunu özelleştir</string>

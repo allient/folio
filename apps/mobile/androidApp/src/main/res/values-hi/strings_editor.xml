@@ -245,11 +245,9 @@
     <string name="editor_straight_highlighter_detail">हाइलाइटर के निशान गोल सिरों वाली सीधी रेखाएँ बन जाते हैं</string>
     <string name="editor_scribble_erase">घसीटकर मिटाएँ</string>
     <string name="editor_scribble_erase_detail">पेन से लिखावट पर आगे-पीछे घसीटें</string>
-    <string name="editor_scribble_on">घसीटकर मिटाएँ चालू है</string>
     <string name="editor_scribble_off">बंद करें</string>
-    <string name="editor_scribble_hide">यह आइकन छिपाएँ</string>
     <string name="editor_scribble_erased">आपके घसीटने से मिट गया</string>
-    <string name="editor_scribble_erased_detail">घसीटकर मिटाएँ चालू है: पेन से किसी चीज़ पर घसीटने से वह मिट जाती है।</string>
+    <string name="editor_scribble_erased_detail">पेन से किसी चीज़ पर घसीटने से वह मिट जाती है। इसे जेस्चर में बंद किया जा सकता है।</string>
     <string name="editor_touch_zoom">छूकर ज़ूम करें</string>
     <string name="editor_swipe_pages">पेज बदलने के लिए बाएं/दाएं स्वाइप करें</string>
     <string name="editor_customize_toolbar">टूलबार कस्टमाइज़ करें</string>

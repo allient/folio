@@ -245,11 +245,9 @@
     <string name="editor_straight_highlighter_detail">Textmarker-Striche werden gerade Linien mit runden Enden</string>
     <string name="editor_scribble_erase">Kritzeln zum Löschen</string>
     <string name="editor_scribble_erase_detail">Mit einem Stift hin und her über die Schrift streichen</string>
-    <string name="editor_scribble_on">Kritzeln zum Löschen ist an</string>
     <string name="editor_scribble_off">Ausschalten</string>
-    <string name="editor_scribble_hide">Dieses Symbol ausblenden</string>
     <string name="editor_scribble_erased">Durch Kritzeln gelöscht</string>
-    <string name="editor_scribble_erased_detail">Kritzeln zum Löschen ist an: Was du mit einem Stift durchkritzelst, wird gelöscht.</string>
+    <string name="editor_scribble_erased_detail">Was du mit einem Stift durchkritzelst, wird gelöscht. Ausschalten kannst du das unter Gesten.</string>
     <string name="editor_touch_zoom">Zoomen per Berührung</string>
     <string name="editor_swipe_pages">Nach links/rechts wischen zum Blättern</string>
     <string name="editor_customize_toolbar">Werkzeugleiste anpassen</string>

@@ -246,11 +246,9 @@
     <string name="editor_straight_highlighter_detail">Les traits de surligneur deviennent des lignes droites aux bouts arrondis</string>
     <string name="editor_scribble_erase">Gribouiller pour effacer</string>
     <string name="editor_scribble_erase_detail">Raturez l’écriture par des allers-retours au stylo</string>
-    <string name="editor_scribble_on">Gribouiller pour effacer est activé</string>
     <string name="editor_scribble_off">Désactiver</string>
-    <string name="editor_scribble_hide">Masquer cette icône</string>
     <string name="editor_scribble_erased">Effacé par votre gribouillage</string>
-    <string name="editor_scribble_erased_detail">Gribouiller pour effacer est activé : raturer quelque chose au stylo l’efface.</string>
+    <string name="editor_scribble_erased_detail">Raturer quelque chose au stylo l’efface. Vous pouvez désactiver cela dans Gestes.</string>
     <string name="editor_touch_zoom">Toucher pour zoomer</string>
     <string name="editor_swipe_pages">Balayer à gauche/droite pour changer de page</string>
     <string name="editor_customize_toolbar">Personnaliser la barre d\'outils</string>

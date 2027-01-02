@@ -246,11 +246,9 @@
     <string name="editor_straight_highlighter_detail">As marcas do marca-texto viram linhas retas com pontas arredondadas</string>
     <string name="editor_scribble_erase">Rabiscar para apagar</string>
     <string name="editor_scribble_erase_detail">Risque a escrita de um lado a outro com uma caneta</string>
-    <string name="editor_scribble_on">Rabiscar para apagar está ativado</string>
     <string name="editor_scribble_off">Desativar</string>
-    <string name="editor_scribble_hide">Ocultar este ícone</string>
     <string name="editor_scribble_erased">Apagado pelo seu rabisco</string>
-    <string name="editor_scribble_erased_detail">Rabiscar para apagar está ativado: riscar algo com uma caneta apaga o que está embaixo.</string>
+    <string name="editor_scribble_erased_detail">Riscar algo com uma caneta apaga o que está embaixo. Você pode desativar isso em Gestos.</string>
     <string name="editor_touch_zoom">Zoom por toque</string>
     <string name="editor_swipe_pages">Deslize para a esquerda ou direita para mudar de página</string>
     <string name="editor_customize_toolbar">Personalizar barra</string>
