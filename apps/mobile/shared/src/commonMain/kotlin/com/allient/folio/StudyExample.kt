@@ -30,13 +30,29 @@ object StudyExample {
         }
 
         val quiz = page(line(words.heading, .08f, 34f)).let { it.copy(
+            // The drawing is part of the question: locked, so solving the page again never takes it for an answer.
+            layers = listOf(InkLayer(ART, words.title, locked = true)) + it.layers,
             texts = it.texts + line("1. ${words.planetQuestion}", .138f, 20f) + asked(words.questions, TOP, 2) + line(words.planet, .311f, 17f, 0xFFEAF0FA.toInt(), EARTH - units(words.planet) * .0065f),
-            strokes = SolarSystemArt.strokes(),
+            strokes = SolarSystemArt.strokes().map { stroke -> stroke.copy(layerId = ART) },
             blocks = words.questions.indices.map { index -> cover(SIDE + .03f, TOP + index * STEP + UNDER - .031f, coverWidth(words.questions[index].second), .046f) } + cover(EARTH - EARTH_COVER / 2, .283f, EARTH_COVER, .04f)) }
         val turn = page(line(words.turn, LOW, 34f), line(wrapped(words.turnHint), LOW + .05f, 17f, quiet)).let { it.copy(texts = it.texts + asked(words.turnQuestions, .34f)) }
         val wrong = page(line(words.wrong, LOW, 30f), line(wrapped(words.wrongHint), LOW + .05f, 17f, quiet),
             line(words.exercise, .34f, 20f), line(words.answer, .43f, 22f, red, SIDE + .05f), line(words.solution, .68f, 20f, answers))
         return Notebook(title = words.title, pages = listOf(quiz, turn, wrong))
+    }
+
+    /**
+     * [note] with its planets back. They used to lie among the person's ink, so solving the page again hid them with the
+     * answers of the first round. Anything else of the page stays as it is, and a note with its planets in sight is returned as it came.
+     */
+    fun mended(note: Notebook): Notebook {
+        val page = note.pages.firstOrNull() ?: return note
+        val hidden = StudyRounds.rounds(page).filterNot { it.visible }.map { it.id }.toSet()
+        val art = page.strokes.filter { it.layerId in hidden && SolarSystemArt.drew(it) }.map { it.id }.toSet()
+        if (art.isEmpty()) return note
+        val layers = if (page.layers.any { it.id == ART }) page.layers else listOf(InkLayer(ART, note.title, locked = true)) + page.layers
+        val whole = page.copy(layers = layers, strokes = page.strokes.map { if (it.id in art) it.copy(layerId = ART) else it })
+        return note.copy(pages = listOf(whole) + note.pages.drop(1))
     }
 
     /** The example with its own cards new again, to go through it once more. */
@@ -58,6 +74,8 @@ object StudyExample {
         return lines.joinToString("\n") { it.trim() }
     }
 
+    /** The layer of the drawing. */
+    private const val ART = "example-art"
     private const val TOP = .415f
     /** Under the bar that shows while cards are made. */
     private const val LOW = .16f

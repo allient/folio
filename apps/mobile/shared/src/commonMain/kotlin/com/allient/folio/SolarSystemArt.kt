@@ -37,6 +37,10 @@ internal object SolarSystemArt {
         mercury(bodies[0]); venus(bodies[1]); earth(bodies[2]); mars(bodies[3]); jupiter(bodies[4]); saturn(bodies[5]); uranus(bodies[6]); neptune(bodies[7])
     }
 
+    /** Whether [stroke] is a part of this drawing, and not something the person wrote or drew elsewhere on the page. */
+    fun drew(stroke: InkStroke): Boolean = stroke.engine == "shape-v1" && stroke.brush == "Fineliner" && stroke.variant.isEmpty() && stroke.points.isNotEmpty() &&
+        stroke.bounds.let { it.left > LEFT - .01f && it.right < RIGHT + .01f && it.top > TOP - .01f && it.bottom < BOTTOM + .01f }
+
     private fun fill(points: List<InkPoint>, color: Int) = InkStroke("Fineliner", 0, .5f, points, engine = "shape-v1", filled = true, fillColor = color)
     private fun line(points: List<InkPoint>, color: Int, width: Float) = InkStroke("Fineliner", color, width, points, engine = "shape-v1")
     private fun turn(from: Double, to: Double, steps: Int) = (0..steps).map { from + (to - from) * it / steps }

@@ -140,6 +140,13 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
     fun markOpened(id: String, pageId: String? = null) = core.markOpened(id, pageId)
     fun saveNotes(updated: List<Notebook>) = core.saveNotes(updated)
 
+    /** Brings the planets of the example of Study back, where solving its page again had hidden them. */
+    internal fun mendExample(id: String) {
+        val note = notebooks.firstOrNull { it.id == id && it.deletedAt == 0L } ?: return
+        val mended = StudyExample.mended(note)
+        if (mended !== note) saveNotes(notebooks.map { if (it.id == id) mended else it })
+    }
+
     /** Saves [page] of another note than the one being edited, at its end when the note does not have it yet. */
     internal fun savePage(notebookId: String, page: NotebookPage) = saveNotes(notebooks.map { note ->
         if (note.id != notebookId) note

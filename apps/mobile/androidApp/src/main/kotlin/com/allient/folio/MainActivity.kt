@@ -248,6 +248,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
     var pendingLibraryBackup by rememberSaveable { mutableStateOf<String?>(null) }
     var backupPickerOpenedAt by rememberSaveable { mutableStateOf(0L) }
     val notebooks = repository.notebooks
+    LaunchedEffect(openNotebookId == null, notebooks.isNotEmpty(), study.example) { if (openNotebookId == null) repository.mendExample(study.example) }
     val libraryStateHolder = rememberSaveableStateHolder()
     // A PDF opened as a notebook: every PDF page becomes a page you write on (the reader is not involved).
     // The folder being viewed when Import as notebook was picked; the notebook lands there, like New notebook and Import book.
