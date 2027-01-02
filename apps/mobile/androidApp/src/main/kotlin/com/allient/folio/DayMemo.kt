@@ -75,8 +75,8 @@ internal fun withoutMemo(notebooks: List<Notebook>, day: Int, blank: NotebookPag
 }
 
 /**
- * The day's page to write on in the calendar itself: the page that opens with [onOpen], seen from its top, with the first
- * pens of the bar, the eraser and undo. The notebook has everything else. A finger that does not write scrolls it.
+ * The day's page to write on in the calendar itself: the page that opens with [onOpen], seen from its top, with one
+ * pen, the eraser and undo. The notebook has everything else. A finger that does not write scrolls it.
  */
 @Composable
 internal fun DayMemo(repository: NotebookViewModel, day: Int, hand: CalendarPen, modifier: Modifier, title: (Int) -> String, onOpen: (notebookId: String, pageId: String) -> Unit) {
@@ -123,22 +123,31 @@ private fun MemoPage(repository: NotebookViewModel, day: Int, hand: CalendarPen,
     val round = RoundedCornerShape(20.dp)
     Column(modifier.clip(round).background(FolioColors.Surface).border(1.dp, FolioColors.Hairline, round).testTag("calendar-memo")) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
-            // The notebook's own pens in their holder, as many as fit beside the rest.
             val named = maxWidth >= 480.dp
-            val shown = pens.take(((maxWidth - if (named) 348.dp else 260.dp) / PenSlot).toInt().coerceIn(1, MOST_PENS)).let { if (pen in it) it else it.dropLast(1) + pen }
-        Row(Modifier.fillMaxWidth().height(52.dp).padding(start = if (named) 16.dp else 8.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (named) Text(stringResource(R.string.calendar_memo), Modifier.weight(1f), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = FolioColors.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            shown.forEachIndexed { index, one ->
-                val used = !erasing && one == pen
-                StandingPen(one.name, Color(one.color), used, modifier = Modifier.testTag("memo-pen-$index").clickable(interactionSource = null, indication = null, role = Role.Button) { hand.erasing = false; hand.penId = one.presetId }
-                    .semantics { contentDescription = one.label; selected = used }, first = index == 0, last = index == shown.lastIndex)
+        Row(Modifier.fillMaxWidth().height(EditorBarHeight).padding(start = if (named) 16.dp else 8.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (named) Text(stringResource(R.string.calendar_memo), Modifier.weight(1f), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = FolioColors.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            // One pen: a tap takes it back from the eraser, another changes it for any pen of the notebook's bar.
+            Box {
+                var picking by remember { mutableStateOf(false) }
+                Row(Modifier.testTag("memo-pen").clickable(interactionSource = null, indication = null, role = Role.Button) { if (erasing) hand.erasing = false else picking = true }
+                    .semantics { contentDescription = pen.label; selected = !erasing }, verticalAlignment = Alignment.CenterVertically) {
+                    StandingPen(pen.name, Color(pen.color), !erasing, first = true, last = true)
+                    LucideGlyph(FolioIcons.Down, Modifier.size(14.dp), FolioColors.Muted)
+                }
+                DropdownMenu(picking, { picking = false }) {
+                    pens.forEachIndexed { index, one ->
+                        DropdownMenuItem({ Text(one.label) }, { picking = false; hand.penId = one.presetId }, Modifier.testTag("memo-pen-$index"),
+                            leadingIcon = { Box(Modifier.size(24.dp, 40.dp).clipToBounds(), contentAlignment = Alignment.Center) { PenArt(one.name, Color(one.color), Modifier.size(13.dp, 40.dp)) } },
+                            trailingIcon = if (one == pen) ({ InkSymbol(InkIcon.Check, Modifier.size(20.dp), color = FolioColors.SageStrong) }) else null)
+                    }
+                }
             }
-            BarEraser(erasing, "memo-eraser") { hand.erasing = !erasing }
+            BarEraser(erasing, "memo-eraser", 44.dp) { hand.erasing = !erasing }
             if (!named) Spacer(Modifier.weight(1f))
             // What the page is printed with. The choice also goes for the days that have no page yet.
             Box {
                 var choosing by remember { mutableStateOf(false) }
-                InkToolButton(InkIcon.TodoPaper, stringResource(R.string.calendar_memo_paper), { choosing = true }, selected = choosing, buttonSize = 48.dp, tag = "memo-paper")
+                InkToolButton(InkIcon.TodoPaper, stringResource(R.string.calendar_memo_paper), { choosing = true }, selected = choosing, buttonSize = 40.dp, iconSize = 18.dp, tag = "memo-paper")
                 DropdownMenu(choosing, { choosing = false }) {
                     MEMO_PAPERS.forEach { id ->
                         DropdownMenuItem({ Text(templateName(NotebookTemplateCatalog.all.first { it.id == id })) }, {
@@ -149,8 +158,8 @@ private fun MemoPage(repository: NotebookViewModel, day: Int, hand: CalendarPen,
                     }
                 }
             }
-            InkToolButton(InkIcon.Undo, stringResource(R.string.editor_undo), ::undo, enabled = hand.canUndo(day), buttonSize = 48.dp, tint = if (!hand.canUndo(day)) FolioColors.Muted.copy(alpha = .5f) else ChromeInk, tag = "memo-undo")
-            InkToolButton(InkIcon.Trash, stringResource(R.string.editor_delete_page), { deleting = true }, enabled = filled, buttonSize = 48.dp, tint = if (filled) ChromeInk else FolioColors.Muted.copy(alpha = .5f), tag = "memo-delete")
+            InkToolButton(InkIcon.Undo, stringResource(R.string.editor_undo), ::undo, enabled = hand.canUndo(day), buttonSize = 40.dp, iconSize = 18.dp, tint = if (!hand.canUndo(day)) FolioColors.Muted.copy(alpha = .5f) else ChromeInk, tag = "memo-undo")
+            InkToolButton(InkIcon.Trash, stringResource(R.string.editor_delete_page), { deleting = true }, enabled = filled, buttonSize = 40.dp, iconSize = 18.dp, tint = if (filled) ChromeInk else FolioColors.Muted.copy(alpha = .5f), tag = "memo-delete")
             // The way to the whole page is the one filled button of the bar.
             val whole = stringResource(R.string.calendar_memo_open)
             FilledTonalIconButton({
@@ -158,7 +167,7 @@ private fun MemoPage(repository: NotebookViewModel, day: Int, hand: CalendarPen,
                 val (notes, noteId, pageId) = CalendarNotes.openDay(repository.notebooks, day, title, blank)
                 if (notes !== repository.notebooks) repository.saveNotes(notes)
                 onOpen(noteId, pageId)
-            }, Modifier.padding(horizontal = 4.dp).size(40.dp).testTag("action-memo-open").semantics { contentDescription = whole }) { InkSymbol(InkIcon.Expand, Modifier.size(20.dp), color = LocalContentColor.current) }
+            }, Modifier.padding(horizontal = 4.dp).size(34.dp).testTag("action-memo-open").semantics { contentDescription = whole }) { InkSymbol(InkIcon.Expand, Modifier.size(17.dp), color = LocalContentColor.current) }
         }
         }
         HorizontalDivider(color = FolioColors.Hairline)

@@ -1002,12 +1002,12 @@ fun PaperPreview(template: String, modifier: Modifier = Modifier) {
 
 /** [tag] gives the test tag `home-<tag>`, which stays English whatever the app language. */
 @Composable
-internal fun HomeIconButton(symbol: Symbol, label: String, selected: Boolean, onClick: () -> Unit, tag: String, toggle: Boolean = false) {
+internal fun HomeIconButton(symbol: Symbol, label: String, selected: Boolean, onClick: () -> Unit, tag: String, toggle: Boolean = false, /** In a low row over something that needs the height. */ small: Boolean = false) {
     val style = LocalHomeStyle.current
-    IconButton(onClick = onClick, modifier = Modifier.size(48.dp).testTag("home-$tag").semantics { contentDescription = label; if (toggle) this[androidx.compose.ui.semantics.SemanticsProperties.Selected] = selected }) {
+    IconButton(onClick = onClick, modifier = Modifier.size(if (small) 44.dp else 48.dp, if (small) 40.dp else 48.dp).testTag("home-$tag").semantics { contentDescription = label; if (toggle) this[androidx.compose.ui.semantics.SemanticsProperties.Selected] = selected }) {
         Box(Modifier.size(36.dp).background(if (selected) style.soft else Color.Transparent, RoundedCornerShape(style.item)), contentAlignment = Alignment.Center) {
             // The star fills while it filters; the clock would lose its hands.
-            LucideGlyph(symbol.icon, Modifier.size(22.dp), if (selected) style.accent else Ink, fill = if (selected && symbol == Symbol.Star) style.accent else null)
+            LucideGlyph(symbol.icon, Modifier.size(if (small) 18.dp else 22.dp), if (selected) style.accent else Ink, fill = if (selected && symbol == Symbol.Star) style.accent else null)
         }
     }
 }

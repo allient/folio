@@ -79,25 +79,16 @@ private class HourItem(val title: String, val time: String, val done: Boolean, v
 }
 
 /**
- * The hours, and beside those of one day its page to write on, or under them the way to it. Under those of a week, or beside them on a wide
- * screen, stand the two cards of the month: what was done on the chosen day and its page. Upright there is room under the page for the day's [panel].
+ * The hours of a week or of [one] day, and under them, or beside them on a wide screen, the two cards of the month: what was
+ * done on the chosen day and its page to write on. Where there is no room for these, the way to the page.
  */
 @Composable
 internal fun DayByHours(host: CalendarHost, day: Int, one: Boolean, pad: Dp, bottomSpace: Dp, inPlace: Boolean, panel: @Composable (Modifier) -> Unit, hours: @Composable (Modifier) -> Unit) {
     val memo = host.memo?.takeIf { inPlace }
-    if (memo != null && !one) BoxWithConstraints(Modifier.fillMaxSize().padding(start = pad, end = pad, bottom = bottomSpace - 16.dp)) {
+    if (memo != null) BoxWithConstraints(Modifier.fillMaxSize().padding(start = pad, end = pad, bottom = bottomSpace - 16.dp)) {
         val side = if (maxWidth >= 960.dp) 380.dp else 320.dp
         if (maxWidth >= 800.dp) Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(24.dp)) { hours(Modifier.weight(1f).fillMaxHeight()); DayAndMemo(memo, day, true, Modifier.width(side), panel) }
-        else Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) { hours(Modifier.fillMaxWidth().weight(1f)); DayAndMemo(memo, day, false, Modifier.weight(1f), panel) }
-    }
-    else if (memo != null) Row(Modifier.fillMaxSize().padding(start = pad, end = pad, bottom = bottomSpace - 16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        hours(Modifier.weight(1f).fillMaxHeight())
-        BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
-            // The whole page under its bar, and what is left of the height.
-            val page = maxWidth * 1.6f + 53.dp; val rest = maxHeight - page - 12.dp
-            if (rest < 140.dp) memo(day, Modifier.fillMaxSize())
-            else Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { memo(day, Modifier.fillMaxWidth().height(page)); panel(Modifier.fillMaxWidth().weight(1f)) }
-        }
+        else Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) { hours(Modifier.fillMaxWidth().weight(.75f)); DayAndMemo(memo, day, false, Modifier.weight(1f), panel) }
     }
     else Column(Modifier.fillMaxSize().padding(start = pad, end = pad, bottom = bottomSpace - 16.dp)) {
         hours(Modifier.weight(1f).fillMaxWidth())

@@ -217,15 +217,15 @@ internal fun CalendarScreen(host: CalendarHost, folders: List<NoteFolder>, botto
             }
             PageSheet {
                 if (!wide) ViewTabs(view, Modifier.padding(horizontal = pad - 14.dp)) { viewId = it }
-                Row(Modifier.fillMaxWidth().padding(start = pad, end = pad - 12.dp, top = if (wide) 8.dp else 0.dp).heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().padding(start = pad, end = pad - 12.dp, bottom = if (inPlace) 4.dp else 0.dp).heightIn(min = if (inPlace) 40.dp else 56.dp), verticalAlignment = Alignment.CenterVertically) {
                     val heading = when (view) { CalendarView.Year -> date.year.toString(); CalendarView.Day -> words.fullDay(day)
                         // Beside the pen's tools there is room for the year only where it says something.
                         CalendarView.Week -> if (date.year == CalendarDays.date(host.today).year) words.month(date.month) else words.monthYear(date.year, date.month)
                         else -> words.monthYear(date.year, date.month) }
                     // A tap on the date goes to any other.
                     Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                        Row(Modifier.offset(x = (-10).dp).clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button, onClickLabel = stringResource(Res.string.calendar_choose)) { choosing = true }.heightIn(min = 48.dp).padding(horizontal = 10.dp).testTag("calendar-choose"), verticalAlignment = Alignment.CenterVertically) {
-                            Text(heading, Modifier.weight(1f, fill = false).semantics { heading() }.testTag("calendar-heading"), fontSize = if (wide) 22.sp else 18.sp, lineHeight = if (wide) 28.sp else 24.sp, letterSpacing = (-.2).sp,
+                        Row(Modifier.offset(x = (-10).dp).clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button, onClickLabel = stringResource(Res.string.calendar_choose)) { choosing = true }.heightIn(min = if (inPlace) 40.dp else 48.dp).padding(horizontal = 10.dp).testTag("calendar-choose"), verticalAlignment = Alignment.CenterVertically) {
+                            Text(heading, Modifier.weight(1f, fill = false).semantics { heading() }.testTag("calendar-heading"), fontSize = if (wide && !inPlace) 22.sp else 18.sp, lineHeight = if (wide && !inPlace) 28.sp else 24.sp, letterSpacing = (-.2).sp,
                                 fontWeight = FontWeight.SemiBold, color = FolioColors.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
                             LucideGlyph(FolioIcons.Down, Modifier.padding(start = 6.dp).size(16.dp), FolioColors.Muted)
                         }
@@ -235,12 +235,12 @@ internal fun CalendarScreen(host: CalendarHost, folders: List<NoteFolder>, botto
                         CalendarView.Week -> CalendarDays.weekStart(day, words.firstWeekday) == CalendarDays.weekStart(host.today, words.firstWeekday)
                         else -> CalendarDays.date(host.today).let { it.year == date.year && (view == CalendarView.Year || it.month == date.month) }
                     }
-                    if (!here) TextButton({ day = host.today }, Modifier.heightIn(min = 48.dp).testTag("calendar-today")) { Text(stringResource(Res.string.calendar_today)) }
+                    if (!here) TextButton({ day = host.today }, Modifier.heightIn(min = if (inPlace) 40.dp else 48.dp).testTag("calendar-today")) { Text(stringResource(Res.string.calendar_today)) }
                     // Every memo of the year is a page of one notebook: it opens where the chosen day is, or at the last one before it.
                     val memos = remember(host.pages, date.year) { host.pages.filterKeys { CalendarDays.date(it).year == date.year }.mapNotNull { (on, pages) -> pages.firstOrNull { it.own }?.let { on to it } }.sortedBy { it.first } }
-                    if (memos.isNotEmpty()) HomeIconButton(Symbol.NewNotebook, stringResource(Res.string.calendar_year_memos, date.year.toString()), false, { host.onOpenPage((memos.lastOrNull { it.first <= day } ?: memos.first()).second) }, tag = "calendar-year-memos")
-                    HomeIconButton(Symbol.ChevronLeft, stringResource(Res.string.calendar_previous), false, { move(-1) }, tag = "calendar-previous")
-                    HomeIconButton(Symbol.ChevronRight, stringResource(Res.string.calendar_next), false, { move(1) }, tag = "calendar-next")
+                    if (memos.isNotEmpty()) HomeIconButton(Symbol.NewNotebook, stringResource(Res.string.calendar_year_memos, date.year.toString()), false, { host.onOpenPage((memos.lastOrNull { it.first <= day } ?: memos.first()).second) }, tag = "calendar-year-memos", small = inPlace)
+                    HomeIconButton(Symbol.ChevronLeft, stringResource(Res.string.calendar_previous), false, { move(-1) }, tag = "calendar-previous", small = inPlace)
+                    HomeIconButton(Symbol.ChevronRight, stringResource(Res.string.calendar_next), false, { move(1) }, tag = "calendar-next", small = inPlace)
                 }
                 val turn by rememberUpdatedState(::move)
                 Box(Modifier.weight(1f).fillMaxWidth().pointerInput(Unit) {
@@ -378,7 +378,7 @@ private fun MonthView(host: CalendarHost, day: Int, pad: Dp, bottomSpace: Dp, in
     else if (memo != null) Column(Modifier.fillMaxSize().padding(start = side, end = side, bottom = bottomSpace - 16.dp)) {
         // It is as tall in every month, so what is under it stays where it is.
         MonthGrid(host, day, weeks, (room * .4f).coerceIn(350.dp, 520.dp) / weeks.size, titles, linesOf, onTurn, onDay)
-        DayAndMemo(memo, day, false, Modifier.padding(top = 12.dp).weight(1f), panel)
+        DayAndMemo(memo, day, false, Modifier.padding(top = 8.dp).weight(1f), panel)
     }
     else Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = side, end = side, bottom = bottomSpace)) {
         // Always six weeks, so the day below stays where it is from month to month.
@@ -466,10 +466,10 @@ private fun DayPanel(host: CalendarHost, day: Int, lines: List<DayLine>, memo: B
     val pages = host.pages[day].orEmpty().count { !it.own }
     fun counted(name: String, count: Int) = if (count == 0) name else "$name $count"
     // The day is said in the card itself, small: a row of its own over both cards took the room to write.
-    if (named) Text(host.words.fullDay(day), Modifier.padding(start = 16.dp, end = 12.dp, top = 10.dp).semantics { heading() }.testTag("calendar-day-heading"), fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium, color = FolioColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    if (named) Text(host.words.fullDay(day), Modifier.padding(start = 16.dp, end = 12.dp, top = 8.dp).semantics { heading() }.testTag("calendar-day-heading"), fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.Medium, color = FolioColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
     // What was done comes first: the memo written beside it is there at once.
     FilterTabs(listOf("activity" to counted(stringResource(Res.string.calendar_activity), host.notes[day].orEmpty().size + host.books[day].orEmpty().size + (if (host.memoOf(day) != null) 1 else 0)),
-        "events" to counted(stringResource(Res.string.calendar_events), happening.size + pages + todos.count { !it.done })), tab.value, { tab.value = it }, Modifier.height(if (named) 44.dp else 48.dp).padding(start = 2.dp), small = true)
+        "events" to counted(stringResource(Res.string.calendar_events), happening.size + pages + todos.count { !it.done })), tab.value, { tab.value = it }, Modifier.height(if (named) 36.dp else if (memo) 44.dp else 48.dp).padding(start = 2.dp), small = true)
     HorizontalDivider(color = FolioColors.Hairline)
     // With the memo beside it the card has a height of its own and its list goes on in it; another day's list starts at its top.
     val list = rememberSaveable(day, tab.value, saver = ScrollState.Saver) { ScrollState(0) }
