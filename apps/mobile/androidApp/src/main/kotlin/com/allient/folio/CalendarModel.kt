@@ -136,7 +136,7 @@ internal fun rememberCalendarHost(repository: NotebookViewModel, books: List<Rea
         monthPen = { squares, day, modifier, onDay, onTurn -> MonthPen(repository, squares, words.firstWeekday, day, hand, modifier, ::title, onDay, onTurn) },
         hourPen = { squares, hour, day, modifier, onTap, content -> HourPen(repository.notebooks, { repository.notebooks }, repository::saveNotes, squares, hour, day, hand, modifier, ::title, onTap, content) },
         onMonth = onMonth, onHours = onHours,
-        penTools = { day, written -> PenTools(hand, day, written) }, written = { day, minute -> writtenAt(context, repository.notebooks, day, minute) },
+ written = { day, minute -> writtenAt(context, repository.notebooks, day, minute) },
         memo = { day, modifier -> DayMemo(repository, day, hand, modifier, ::title) { id, page -> onOpen(id, page) } }, outside = outsideHost,
         minuteOf = minuteOf, weekStart = weekStart, onWeekStart = { weekStart = it; settings.edit().putInt(WEEK_START, it).apply() })
 }

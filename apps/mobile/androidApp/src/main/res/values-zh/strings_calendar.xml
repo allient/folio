@@ -10,4 +10,5 @@
     <string name="calendar_memo_open">打开整页</string>
     <string name="calendar_memo_paper">备忘纸张</string>
     <string name="calendar_memo_hint">在这里书写，或直接写在日期和时间上</string>
+    <string name="calendar_memo_delete_question">删除这一天的备忘及其全部内容？</string>
 </resources>

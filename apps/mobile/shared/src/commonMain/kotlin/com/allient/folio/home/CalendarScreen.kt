@@ -133,8 +133,6 @@ class CalendarHost(
     /** The days written on by hand, on their square of the month and on their hours. */
     val onMonth: Set<Int> = emptySet(),
     val onHours: Set<Int> = emptySet(),
-    /** The pen, the eraser and Undo, for a view without the bar of the memo: only while there is something [written] to use them on. */
-    val penTools: (@Composable (day: Int, written: Boolean) -> Unit)? = null,
     /** What is written by hand at an hour, or null where nothing is. */
     val written: ((day: Int, minute: Int) -> HandWritten?)? = null,
     /** Calendars from outside Folio, or null where there are none to be had. */
@@ -166,7 +164,7 @@ internal class DayLine(val title: String, val event: CalendarEvent?, val outside
 @Composable
 internal fun CalendarScreen(host: CalendarHost, folders: List<NoteFolder>, bottomSpace: Dp, newEvent: Boolean = false, onNewEventShown: () -> Unit = {}, onExam: (Map<String, Int>) -> Unit = {}) {
     // Kept from day to day, so going from one to another compares like with like, and when the layout changes.
-    val panel = rememberSaveable { mutableStateOf("events") }
+    val panel = rememberSaveable { mutableStateOf("activity") }
     var viewId by rememberSaveable { mutableStateOf(CalendarView.Month.id) }
     var day by rememberSaveable { mutableStateOf(host.today) }
     // An event being made ("new") or changed (its id).
@@ -238,7 +236,6 @@ internal fun CalendarScreen(host: CalendarHost, folders: List<NoteFolder>, botto
                         else -> CalendarDays.date(host.today).let { it.year == date.year && (view == CalendarView.Year || it.month == date.month) }
                     }
                     if (!here) TextButton({ day = host.today }, Modifier.heightIn(min = 48.dp).testTag("calendar-today")) { Text(stringResource(Res.string.calendar_today)) }
-                    if (view == CalendarView.Week && inPlace) CalendarDays.weekStart(day, words.firstWeekday).let { first -> host.penTools?.invoke(day, (first..first + 6).any { it in host.onHours }) }
                     // Every memo of the year is a page of one notebook: it opens where the chosen day is, or at the last one before it.
                     val memos = remember(host.pages, date.year) { host.pages.filterKeys { CalendarDays.date(it).year == date.year }.mapNotNull { (on, pages) -> pages.firstOrNull { it.own }?.let { on to it } }.sortedBy { it.first } }
                     if (memos.isNotEmpty()) HomeIconButton(Symbol.NewNotebook, stringResource(Res.string.calendar_year_memos, date.year.toString()), false, { host.onOpenPage((memos.lastOrNull { it.first <= day } ?: memos.first()).second) }, tag = "calendar-year-memos")
@@ -255,8 +252,8 @@ internal fun CalendarScreen(host: CalendarHost, folders: List<NoteFolder>, botto
                         CalendarView.Month -> MonthView(host, day, PageMargin, bottomSpace, inPlace, linesOf, onEvent = { editing = it.id }, onAdd = { editing = "new" }, tab = panel, onTurn = ::move) { open(it, CalendarView.Month) }
                         CalendarView.Week, CalendarView.Day -> key(view) {
                             val hours: @Composable (Modifier) -> Unit = { HoursView(host, if (view == CalendarView.Day) listOf(day) else CalendarDays.weekStart(day, words.firstWeekday).let { first -> (first..first + 6).toList() }, linesOf, inPlace, it,
-                                onEvent = { event -> editing = event.id }, onAdd = { on, at -> day = on; hour = host.written?.invoke(on, at)?.minute ?: if (at < 0) at else at / 30 * 30; tapped = at; editing = "new" }, onMove = ::shift) { on -> open(on, CalendarView.Day) } }
-                            DayByHours(host, day, view == CalendarView.Day, if (wide) PageMargin else 8.dp, bottomSpace, inPlace, { DayPanel(host, day, linesOf(day), true, { event -> editing = event.id }, { editing = "new" }, panel, it) }, hours)
+                                onEvent = { event -> editing = event.id }, onAdd = { on, at -> day = on; hour = host.written?.invoke(on, at)?.minute ?: if (at < 0) at else at / 30 * 30; tapped = at; editing = "new" }, onMove = ::shift, chosen = day.takeIf { inPlace && view == CalendarView.Week }) { on -> if (inPlace && on != day) day = on else open(on, CalendarView.Day) } }
+                            DayByHours(host, day, view == CalendarView.Day, if (wide) PageMargin else 8.dp, bottomSpace, inPlace, { DayPanel(host, day, linesOf(day), true, { event -> editing = event.id }, { editing = "new" }, panel, it, named = view == CalendarView.Week) }, hours)
                         }
                     }
                 }
@@ -392,7 +389,7 @@ private fun MonthView(host: CalendarHost, day: Int, pad: Dp, bottomSpace: Dp, in
 
 /** The chosen day and the place to write: one over the other [beside] the days, or side by side under them. */
 @Composable
-private fun DayAndMemo(memo: @Composable (Int, Modifier) -> Unit, day: Int, beside: Boolean, modifier: Modifier, panel: @Composable (Modifier) -> Unit) {
+internal fun DayAndMemo(memo: @Composable (Int, Modifier) -> Unit, day: Int, beside: Boolean, modifier: Modifier, panel: @Composable (Modifier) -> Unit) {
     if (beside) Column(modifier.fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         // Writing by hand is what this calendar is for: the page has the larger part.
         panel(Modifier.fillMaxWidth().weight(.55f))
@@ -470,14 +467,15 @@ private fun DayPanel(host: CalendarHost, day: Int, lines: List<DayLine>, memo: B
     fun counted(name: String, count: Int) = if (count == 0) name else "$name $count"
     // The day is said in the card itself, small: a row of its own over both cards took the room to write.
     if (named) Text(host.words.fullDay(day), Modifier.padding(start = 16.dp, end = 12.dp, top = 10.dp).semantics { heading() }.testTag("calendar-day-heading"), fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium, color = FolioColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    FilterTabs(listOf("events" to counted(stringResource(Res.string.calendar_events), happening.size + pages + todos.count { !it.done }),
-        "activity" to counted(stringResource(Res.string.calendar_activity), host.notes[day].orEmpty().size + host.books[day].orEmpty().size + (if (host.memoOf(day) != null) 1 else 0))), tab.value, { tab.value = it }, Modifier.height(if (named) 44.dp else 48.dp).padding(start = 2.dp), small = true)
+    // What was done comes first: the memo written beside it is there at once.
+    FilterTabs(listOf("activity" to counted(stringResource(Res.string.calendar_activity), host.notes[day].orEmpty().size + host.books[day].orEmpty().size + (if (host.memoOf(day) != null) 1 else 0)),
+        "events" to counted(stringResource(Res.string.calendar_events), happening.size + pages + todos.count { !it.done })), tab.value, { tab.value = it }, Modifier.height(if (named) 44.dp else 48.dp).padding(start = 2.dp), small = true)
     HorizontalDivider(color = FolioColors.Hairline)
     // With the memo beside it the card has a height of its own and its list goes on in it; another day's list starts at its top.
     val list = rememberSaveable(day, tab.value, saver = ScrollState.Saver) { ScrollState(0) }
     Column(if (memo) Modifier.fillMaxSize().verticalScroll(list) else Modifier.fillMaxWidth()) { when (tab.value) {
-        "activity" -> DayWork(host, day)
-        else -> { DayEvents(host, day, happening, onAdd, onEvent); DayTodos(host, todos, onEvent) }
+        "events" -> { DayEvents(host, day, happening, onAdd, onEvent); DayTodos(host, todos, onEvent) }
+        else -> DayWork(host, day)
     } }
 }
 

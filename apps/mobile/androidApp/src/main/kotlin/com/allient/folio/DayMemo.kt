@@ -17,11 +17,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -65,6 +67,13 @@ internal fun withMemo(notebooks: List<Notebook>, day: Int, blank: NotebookPage, 
     return notebooks.map { if (it.id == note.id) it.copy(updatedAt = System.currentTimeMillis(), pages = it.pages.map { old -> if (old.id == page.id) changed else old }) else it }
 }
 
+/** The notes without the page of [day]. A notebook keeps one page at least: the last one is left [blank] instead. */
+internal fun withoutMemo(notebooks: List<Notebook>, day: Int, blank: NotebookPage): List<Notebook> {
+    val (note, page) = ownPage(notebooks, day) ?: return notebooks
+    val rest = note.pages.filter { it.id != page.id }.ifEmpty { listOf(blank.copy(id = newId(), day = day)) }
+    return notebooks.map { if (it.id == note.id) it.copy(updatedAt = System.currentTimeMillis(), pages = rest) else it }
+}
+
 /**
  * The day's page to write on in the calendar itself: the page that opens with [onOpen], seen from its top, with the first
  * pens of the bar, the eraser and undo. The notebook has everything else. A finger that does not write scrolls it.
@@ -98,13 +107,25 @@ private fun MemoPage(repository: NotebookViewModel, day: Int, hand: CalendarPen,
         if (now.strokes == strokes) now else { val before = now.strokes; hand.step(day) { save { it.copy(strokes = before) } }; now.copy(strokes = strokes) }
     }
     fun undo() { canvas?.flushInput(); hand.undo(day) }
+    var deleting by rememberSaveable { mutableStateOf(false) }
+    /** Undo brings the whole page back, not only its ink. */
+    fun delete() {
+        canvas?.flushInput()
+        val gone = ownPage(repository.notebooks, day)?.second ?: return
+        repository.saveNotes(withoutMemo(repository.notebooks, day, blank))
+        hand.step(day) { save { gone } }
+    }
+    val filled = page.strokes.isNotEmpty() || page.texts.isNotEmpty() || page.images.isNotEmpty() || page.blocks.isNotEmpty()
+    if (deleting) AlertDialog({ deleting = false }, modifier = Modifier.testTag("memo-delete-ask"), title = { Text(stringResource(R.string.editor_delete_page)) }, text = { Text(stringResource(R.string.calendar_memo_delete_question)) },
+        dismissButton = { PenReach { TextButton({ deleting = false }, Modifier.testTag("memo-delete-cancel")) { Text(stringResource(R.string.editor_cancel)) } } },
+        confirmButton = { PenReach { TextButton({ deleting = false; delete() }, Modifier.testTag("memo-delete-confirm")) { Text(stringResource(R.string.editor_delete), color = FolioColors.Danger) } } })
 
     val round = RoundedCornerShape(20.dp)
     Column(modifier.clip(round).background(FolioColors.Surface).border(1.dp, FolioColors.Hairline, round).testTag("calendar-memo")) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             // The notebook's own pens in their holder, as many as fit beside the rest.
             val named = maxWidth >= 480.dp
-            val shown = pens.take(((maxWidth - if (named) 300.dp else 228.dp) / PenSlot).toInt().coerceIn(1, MOST_PENS)).let { if (pen in it) it else it.dropLast(1) + pen }
+            val shown = pens.take(((maxWidth - if (named) 348.dp else 260.dp) / PenSlot).toInt().coerceIn(1, MOST_PENS)).let { if (pen in it) it else it.dropLast(1) + pen }
         Row(Modifier.fillMaxWidth().height(52.dp).padding(start = if (named) 16.dp else 8.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             if (named) Text(stringResource(R.string.calendar_memo), Modifier.weight(1f), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = FolioColors.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
             shown.forEachIndexed { index, one ->
@@ -129,6 +150,7 @@ private fun MemoPage(repository: NotebookViewModel, day: Int, hand: CalendarPen,
                 }
             }
             InkToolButton(InkIcon.Undo, stringResource(R.string.editor_undo), ::undo, enabled = hand.canUndo(day), buttonSize = 48.dp, tint = if (!hand.canUndo(day)) FolioColors.Muted.copy(alpha = .5f) else ChromeInk, tag = "memo-undo")
+            InkToolButton(InkIcon.Trash, stringResource(R.string.editor_delete_page), { deleting = true }, enabled = filled, buttonSize = 48.dp, tint = if (filled) ChromeInk else FolioColors.Muted.copy(alpha = .5f), tag = "memo-delete")
             // The way to the whole page is the one filled button of the bar.
             val whole = stringResource(R.string.calendar_memo_open)
             FilledTonalIconButton({

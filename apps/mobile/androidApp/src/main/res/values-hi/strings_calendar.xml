@@ -10,4 +10,5 @@
     <string name="calendar_memo_open">पूरा पेज खोलें</string>
     <string name="calendar_memo_paper">मेमो का काग़ज़</string>
     <string name="calendar_memo_hint">यहाँ लिखें, या सीधे दिनों और घंटों पर</string>
+    <string name="calendar_memo_delete_question">इस दिन का मेमो और उस पर लिखा सब कुछ हटाएं?</string>
 </resources>

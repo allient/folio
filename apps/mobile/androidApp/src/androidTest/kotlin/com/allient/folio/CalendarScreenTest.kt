@@ -121,12 +121,14 @@ class CalendarScreenTest {
                             hourPen = if (memo) { squares, hour, day, modifier, onTap, content -> HourPen(notes, { notes }, { notes = it }, squares, hour, day, hand!!, modifier, ::title, onTap, content) } else null,
                             onMove = { before, after, from, to, ink -> val had = notes; val then = HourInk.drag(had, before, after, from, to, ink, ::title); notes = then; { notes = HourInk.undrag(notes, had, then, before, ::title) } },
                             written = { day, minute -> HourInk.near(notes, day, minute).takeIf { it.isNotEmpty() }?.let { com.allient.folio.home.HandWritten(HourInk.begins(it)) { "By hand" } } },
-                            penTools = { day, written -> PenTools(hand!!, day, written) }, onHours = HourInk.days(notes), asked = asked, onAskedShown = { asked = null }, notes = worked, books = read, onOpenBook = { book = it }, clock = { "4:05 PM" },
+ onHours = HourInk.days(notes), asked = asked, onAskedShown = { asked = null }, notes = worked, books = read, onOpenBook = { book = it }, clock = { "4:05 PM" },
                             memo = if (memo) { day, modifier -> Box(modifier.background(FolioColors.Surface).semantics { contentDescription = "memo of $day" }) } else null, outside = outside))
                 }
             } }
         } }
         tap("nav-calendar"); await("the month") { tag("calendar-day-$today") != null }
+        assertTrue("What was done is first", box("segment-activity").left < box("segment-events").left)
+        tap("segment-events")
         test()
     }
 
@@ -343,11 +345,11 @@ class CalendarScreenTest {
             await("the way back") { text("Undo") != null }; click("Undo")
             await("back") { events().first { it.id == "walk" }.minute == 9 * 60 }; assertEquals(9 * 60 + 42f, minute(ink()[0]), 6f)
             tap("segment-week"); val again = box("calendar-block-walk"); Thread.sleep(400)
-            assertNotNull("something to rub out", tag("action-hours-eraser"))
-            tap("home-calendar-next"); await("a week with nothing written") { tag("action-hours-eraser") == null }
-            tap("home-calendar-previous"); await("back") { tag("action-hours-eraser") != null && tag("calendar-block-walk") != null }; Thread.sleep(400)
-            touch(pen, again.left + 10f to again.exactCenterY() + hour * 5, again.left + 50f to again.exactCenterY() + hour * 5); await("in the week too") { ink().size == 3 }
-            assertEquals(today, HourInk.read(notes, HourSquares(today, 1, 2f)).last().day); assertEquals(14 * 60 + 30f, minute(ink()[2]), 6f)
+            assertNotNull("the day's card under the week", tag("calendar-panel"))
+            tap("calendar-week-${today + 1}"); await("another day is chosen, and its page") { text("Thursday, January 14") != null && find { it.contentDescription?.toString() == "memo of ${today + 1}" } != null }
+            tap("calendar-week-$today"); await("back") { text("Wednesday, January 13") != null }; Thread.sleep(900)
+            touch(pen, again.left + 10f to again.exactCenterY() + hour * 1, again.left + 50f to again.exactCenterY() + hour * 1); await("in the week too") { ink().size == 3 }
+            assertEquals(today, HourInk.read(notes, HourSquares(today, 1, 2f)).last().day); assertEquals(10 * 60 + 30f, minute(ink()[2]), 6f)
         }
     }
 
@@ -385,7 +387,7 @@ class CalendarScreenTest {
                     tap("segment-$view")
                     await(view) { tag("calendar-heading") != null }
                     picture("$name-$view")
-                    if (view == "month" && !night) { tap("calendar-event-0"); await("the event") { text("Delete") != null }; picture("$name-event"); instrumentation.uiAutomation.performGlobalAction(1); await("closed") { text("Delete") == null } }
+                    if (view == "month" && !night) { tap("segment-events"); tap("calendar-event-0"); await("the event") { text("Delete") != null }; picture("$name-event"); instrumentation.uiAutomation.performGlobalAction(1); await("closed") { text("Delete") == null } }
                     if (view == "month") await("six weeks") { (today - 20..today + 40).count { tag("calendar-day-$it") != null } == 42 }
                 }
             }

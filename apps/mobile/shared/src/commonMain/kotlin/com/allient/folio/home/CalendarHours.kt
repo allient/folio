@@ -78,11 +78,19 @@ private class HourItem(val title: String, val time: String, val done: Boolean, v
     val onOpen: () -> Unit = { if (all.isEmpty()) open() else listing = true }
 }
 
-/** The hours, and beside those of one day its page to write on, or under them the way to it. Upright there is room under the page for the day's [panel]. */
+/**
+ * The hours, and beside those of one day its page to write on, or under them the way to it. Under those of a week, or beside them on a wide
+ * screen, stand the two cards of the month: what was done on the chosen day and its page. Upright there is room under the page for the day's [panel].
+ */
 @Composable
 internal fun DayByHours(host: CalendarHost, day: Int, one: Boolean, pad: Dp, bottomSpace: Dp, inPlace: Boolean, panel: @Composable (Modifier) -> Unit, hours: @Composable (Modifier) -> Unit) {
-    val memo = host.memo?.takeIf { inPlace && one }
-    if (memo != null) Row(Modifier.fillMaxSize().padding(start = pad, end = pad, bottom = bottomSpace - 16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+    val memo = host.memo?.takeIf { inPlace }
+    if (memo != null && !one) BoxWithConstraints(Modifier.fillMaxSize().padding(start = pad, end = pad, bottom = bottomSpace - 16.dp)) {
+        val side = if (maxWidth >= 960.dp) 380.dp else 320.dp
+        if (maxWidth >= 800.dp) Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(24.dp)) { hours(Modifier.weight(1f).fillMaxHeight()); DayAndMemo(memo, day, true, Modifier.width(side), panel) }
+        else Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) { hours(Modifier.fillMaxWidth().weight(1f)); DayAndMemo(memo, day, false, Modifier.weight(1f), panel) }
+    }
+    else if (memo != null) Row(Modifier.fillMaxSize().padding(start = pad, end = pad, bottom = bottomSpace - 16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         hours(Modifier.weight(1f).fillMaxHeight())
         BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
             // The whole page under its bar, and what is left of the height.
@@ -103,7 +111,7 @@ internal fun DayByHours(host: CalendarHost, day: Int, one: Boolean, pad: Dp, bot
  * with what is written there as its name, and an event of Folio is held and dragged to another time or day.
  */
 @Composable
-internal fun HoursView(host: CalendarHost, days: List<Int>, linesOf: @Composable (Int) -> List<DayLine>, pen: Boolean, modifier: Modifier, onEvent: (CalendarEvent) -> Unit, onAdd: (day: Int, minute: Int) -> Unit, onMove: (CalendarEvent, day: Int, minute: Int, ink: Set<String>?) -> Unit, onDay: (Int) -> Unit) =
+internal fun HoursView(host: CalendarHost, days: List<Int>, linesOf: @Composable (Int) -> List<DayLine>, pen: Boolean, modifier: Modifier, onEvent: (CalendarEvent) -> Unit, onAdd: (day: Int, minute: Int) -> Unit, onMove: (CalendarEvent, day: Int, minute: Int, ink: Set<String>?) -> Unit, chosen: Int? = null, onDay: (Int) -> Unit) =
     BoxWithConstraints(modifier.clip(RoundedCornerShape(20.dp)).background(FolioColors.Surface).border(1.dp, FolioColors.Hairline, RoundedCornerShape(20.dp)).testTag("calendar-hours")) {
         val one = days.singleOrNull()
         // On a phone the days of a week are too narrow for words: they show when, and a tap opens the day, which says what.
@@ -146,7 +154,7 @@ internal fun HoursView(host: CalendarHost, days: List<Int>, linesOf: @Composable
                     val name = host.words.fullDay(day)
                     Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button) { onDay(day) }.testTag("calendar-week-$day").clearAndSetSemantics { contentDescription = name; role = Role.Button; onClick { onDay(day); true } }.padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(host.words.weekday(CalendarDays.weekday(day)), fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium, color = FolioColors.Muted, maxLines = 1)
-                        DayNumber(day, day == host.today, false)
+                        DayNumber(day, day == host.today, false, chosen = day == chosen)
                     }
                 }
             }

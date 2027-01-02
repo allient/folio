@@ -59,4 +59,18 @@ class NoteEditsTest {
         assertEquals("The same page", 1, more.single().pages.size); assertEquals(2, ownPage(more, day)!!.second.strokes.size)
         assertTrue(ownPage(more, day + 1) == null)
     }
+
+    @Test fun aDeletedMemoTakesOnlyItsPageAndComesBackWhole() {
+        val day = CalendarDays.of(2027, 1, 13); val blank = NotebookPage(); val text = InkText(text = "typed", x = .1f, y = .1f)
+        val one = withMemo(emptyList(), day, NotebookPage(id = "a"), ::title) { it.copy(strokes = listOf(stroke), texts = listOf(text)) }
+        val two = withMemo(one, day + 1, NotebookPage(id = "b"), ::title) { it.copy(strokes = listOf(stroke)) }
+        val less = withoutMemo(two, day, blank)
+        assertTrue(ownPage(less, day) == null); assertEquals("the other day stays", listOf("b"), less.single().pages.map { it.id })
+        val page = ownPage(two, day)!!.second
+        assertEquals("taken back", page, ownPage(withMemo(less, day, blank, ::title) { page }, day)!!.second)
+        val last = withoutMemo(one, day, blank)
+        assertEquals("a notebook keeps a page", 1, last.single().pages.size); assertTrue(ownPage(last, day)!!.second.let { it.strokes.isEmpty() && it.texts.isEmpty() && it.id != "a" })
+        assertEquals(page, ownPage(withMemo(last, day, blank, ::title) { page }, day)!!.second)
+        assertSame("nothing there", one, withoutMemo(one, day + 5, blank))
+    }
 }

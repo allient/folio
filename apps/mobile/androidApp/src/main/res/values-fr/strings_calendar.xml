@@ -10,4 +10,5 @@
     <string name="calendar_memo_open">Ouvrir la page entière</string>
     <string name="calendar_memo_paper">Papier du mémo</string>
     <string name="calendar_memo_hint">Écrivez ici, ou directement sur les jours et les heures</string>
+    <string name="calendar_memo_delete_question">Supprimer le mémo de ce jour et tout son contenu ?</string>
 </resources>

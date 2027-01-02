@@ -113,7 +113,7 @@ private fun SquaresPen(notes: List<Notebook>, now: () -> List<Notebook>, onSave:
             }, modifier = Modifier.fillMaxSize().clipToBounds())
         }, remember(shown) { HourMarks(shown) })
     }
-    DisposableEffect(Unit) { hand.sees(CalendarPen.Place.Hours, squares.start until squares.start + squares.count, page = squares.count == 1); onDispose { view.ink.flushInput() } }
+    DisposableEffect(Unit) { hand.sees(CalendarPen.Place.Hours, squares.start until squares.start + squares.count, page = true); onDispose { view.ink.flushInput() } }
 }
 
 /** The ink over the hours. It is given every touch by [hears], and takes none itself: what lies over it gets those of a finger. */
@@ -142,18 +142,6 @@ internal class HourInkView(context: Context) : MonthInkView(context) {
     }
 
     override fun dispatchTouchEvent(event: MotionEvent) = false
-}
-
-/** The pen, the eraser and Undo, for a view with no page of a day beside it. They come with the first thing [written] there: before that there is nothing to rub out or take back. */
-@Composable
-internal fun PenTools(hand: CalendarPen, day: Int, written: Boolean) = Row(verticalAlignment = Alignment.CenterVertically) {
-    if (hand.canUndo(day)) InkToolButton(InkIcon.Undo, stringResource(R.string.editor_undo), { hand.undo(day) }, buttonSize = 48.dp, tint = ChromeInk, tag = "hours-undo")
-    if (written || hand.erasing) {
-        val pen = hand.pen
-        StandingPen(pen.name, Color(pen.color), !hand.erasing, modifier = Modifier.testTag("hours-pen").clickable(interactionSource = null, indication = null, role = Role.Button) { hand.erasing = false }
-            .semantics { contentDescription = pen.label; selected = !hand.erasing }, first = true, last = true)
-        BarEraser(hand.erasing, "hours-eraser") { hand.erasing = !hand.erasing }
-    }
 }
 
 /** What is written by hand at an hour, to be read as the name of an event, or null where nothing is. */
