@@ -142,11 +142,13 @@ internal fun Modifier.pageReorder(state: PageReorderState, ids: List<String>, sc
 
 /** True when [down] stays where it landed until it counts as a long press; nothing is taken from it meanwhile. */
 private suspend fun androidx.compose.ui.input.pointer.AwaitPointerEventScope.held(down: androidx.compose.ui.input.pointer.PointerInputChange): Boolean {
+    // Taken already: the fast-scroll handle lies over the edge of the pages.
+    if (down.isConsumed) return false
     val ended = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
         while (true) {
             val event = awaitPointerEvent(PointerEventPass.Initial)
             val change = event.changes.firstOrNull { it.id == down.id }
-            if (change == null || !change.pressed || event.changes.size > 1 || (change.position - down.position).getDistance() > viewConfiguration.touchSlop) break
+            if (change == null || change.isConsumed || !change.pressed || event.changes.size > 1 || (change.position - down.position).getDistance() > viewConfiguration.touchSlop) break
         }
         true
     }

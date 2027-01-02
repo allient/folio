@@ -38,6 +38,8 @@ import java.io.File
     var error by remember(document.id) { mutableStateOf<String?>(null) }
     var page by rememberSaveable(document.id) { mutableIntStateOf(preferences.getInt("split-page.${document.id}", startPage).coerceAtLeast(0)) }
     LaunchedEffect(document.id, page) { preferences.edit().putInt("split-page.${document.id}", page).apply() }
+    // The same book may be reordered in the other pane while it is open here.
+    LaunchedEffect(session, document.pageOrder) { session?.let { it.order = com.allient.folio.reader.ReadingOrder(it.pageCount, document.pageOrder) } }
     var nav by remember(document.id) { mutableStateOf<EpubNavigatorFragment?>(null) }
     LaunchedEffect(nav) {
         nav?.currentLocator?.collect { preferences.edit().putString("split-locator.${document.id}", it.toJSON().toString()).apply() }

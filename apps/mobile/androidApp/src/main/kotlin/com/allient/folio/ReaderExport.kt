@@ -61,7 +61,7 @@ internal object ReaderExport {
             val loaded = try { PDDocument.load(File(original.path), MemoryUsageSetting.setupMixed(24L * 1024 * 1024)) }
                 catch (locked: com.tom_roush.pdfbox.pdmodel.encryption.InvalidPasswordException) { throw UserInputException(R.string.error_export_pdf_password, "This PDF is password protected, so it can't be exported with annotations. Export your reading notes instead.", cause = locked) }
             loaded.use { document ->
-                requireUser(document.currentAccessPermission.canModifyAnnotations(), R.string.error_export_pdf_no_annotations) { "This PDF does not permit annotations." }
+                requireUser(annotations.all { it.kind == AnnotationKind.BOOKMARK } || document.currentAccessPermission.canModifyAnnotations(), R.string.error_export_pdf_no_annotations) { "This PDF does not permit annotations." }
                 annotations.filter { it.kind != AnnotationKind.BOOKMARK }.forEach { a ->
                     val anchor = JSONObject(a.anchor); val index = anchor.getInt("page")
                     require(index in 0 until document.numberOfPages) { "Invalid annotation page" }

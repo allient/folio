@@ -121,6 +121,36 @@ class ReaderNavigationTest {
         } finally { store.close() }
     }
 
+    /** The handle lies over the right column: holding it is no holding of the page under it. */
+    @Test fun holdingTheFastScrollHandleMovesNoPage() = reading(paper()) { book ->
+        val store = ReaderStore(context)
+        try {
+            openPages(); val page = bounds("reader-page-5")
+            drag(page.exactCenterX(), page.exactCenterY(), page.exactCenterX(), page.exactCenterY() - 150)
+            val handle = bounds("fast-scroll"); val cells = (0..29).filter { shown("reader-page-$it") }.map { bounds("reader-page-$it") }
+            val x = handle.left + 6f; val y = handle.exactCenterY()
+            assertTrue("The handle lies over a page: $handle", cells.any { it.contains(x.toInt(), y.toInt()) })
+            val down = SystemClock.uptimeMillis(); touch(MotionEvent.ACTION_DOWN, x, y, down); Thread.sleep(700)
+            for (i in 1..20) { Thread.sleep(20); touch(MotionEvent.ACTION_MOVE, x, y + 30 * i, down) }
+            touch(MotionEvent.ACTION_UP, x, y + 600, down); Thread.sleep(800)
+            assertEquals(emptyList<Int>(), store.document(book.id)!!.pageOrder)
+        } finally { store.close() }
+    }
+
+    @Test fun theSplitViewGetsTheOrderAtOnce() {
+        val store = ReaderStore(context); val book = runBlocking { store.importDocument(Uri.fromFile(paper())) }
+        try {
+            ActivityScenario.launch<ReaderActivity>(Intent(context, ReaderActivity::class.java).putExtra("documentId", book.id).putExtra("showReaderControls", true)).use { open ->
+                await("The bars show") { shown("reader-contents") }; Thread.sleep(1_000)
+                open.onActivity { activity ->
+                    val model = androidx.lifecycle.ViewModelProvider(activity)[ReaderViewModel::class.java]
+                    model.reorder(com.allient.folio.reader.ReadingOrder(30).moved(3, 0))
+                    assertEquals(listOf(3, 0, 1, 2), model.documents.single { it.id == book.id }.pageOrder.take(4))
+                }
+            }
+        } finally { runBlocking { ReaderWrites.ordered { store.deleteDocument(book.id) } }; store.close() }
+    }
+
     @Test fun theOrderOfThePagesIsFollowedInEveryView() {
         // Kept before the reader opens, which writes down the place it is left at.
         val store = ReaderStore(context); val book = runBlocking { store.importDocument(Uri.fromFile(paper())) }

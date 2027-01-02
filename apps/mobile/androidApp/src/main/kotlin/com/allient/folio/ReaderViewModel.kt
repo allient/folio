@@ -118,6 +118,8 @@ internal class ReaderViewModel(application: Application) : AndroidViewModel(appl
     /** Keeps the order the person put the pages of the open PDF in. */
     fun reorder(order: com.allient.folio.reader.ReadingOrder) {
         val id = current?.id ?: return
+        // The split view opens books from this list.
+        documents = documents.map { if (it.id == id) it.copy(pageOrder = order.stored) else it }
         write(local = { it }) { store.document(id)?.let { store.saveDocument(it.copy(pageOrder = order.stored)) } }
     }
     fun position(anchor: String, progress: Double) {

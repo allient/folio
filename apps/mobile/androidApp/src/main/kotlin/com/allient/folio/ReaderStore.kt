@@ -179,7 +179,7 @@ internal class ReaderStore(private val context: Context) : Closeable {
                     base.copy(title = publication.metadata.title ?: base.title, author = publication.metadata.authors.joinToString { it.name }, coverPath = if (cover.isFile) cover.absolutePath else "")
                 } finally { publication.close() }
             }
-            val restored = existing?.let { doc.copy(locator=it.locator, progress=it.progress, openedAt=it.openedAt, sourceUri=uri.toString()) } ?: doc
+            val restored = existing?.let { doc.copy(locator=it.locator, progress=it.progress, openedAt=it.openedAt, sourceUri=uri.toString(), pageOrder=it.pageOrder) } ?: doc
             saveDocument(restored)
             created = null
             restored

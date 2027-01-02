@@ -235,6 +235,8 @@ class ReaderTest {
             val doc=store.importDocument(Uri.fromFile(source),originalFolderId)
             val anchor=PdfReaderSession(File(doc.path)).use{it.searchPage(0,"Knotes").single().anchor}
             store.saveAnnotation(annotation(doc,anchor));store.updatePosition(doc.id,"{\"page\":1}",.9)
+            val order=(0 until doc.pageCount).reversed().toList();assertTrue(order.size>1)
+            store.saveDocument(store.document(doc.id)!!.copy(pageOrder=order))
             val backup=NotebookFiles(context).exportLibraryBackup(emptyList(),com.allient.folio.home.LibrarySettings(folders=listOf(com.allient.folio.home.NoteFolder(originalFolderId,"Research","lavender","papers"))))
             java.util.zip.ZipFile(backup).use { zip -> assertFalse(zip.entries().asSequence().any { it.name.startsWith("assets/") }) }
             store.deleteDocument(doc.id)
@@ -249,6 +251,7 @@ class ReaderTest {
             val reimported=store.importDocument(Uri.fromFile(source))
             assertEquals(restored.id,reimported.id);assertTrue(File(reimported.path).isFile)
             assertEquals(restoredFolder.id,reimported.folderId)
+            assertEquals(order,restored.pageOrder);assertEquals("The order is kept when the file comes back",order,reimported.pageOrder);assertEquals(order,store.document(restored.id)!!.pageOrder)
             assertEquals("Remember this",store.annotations(reimported.id).single().note)
         }
     }
