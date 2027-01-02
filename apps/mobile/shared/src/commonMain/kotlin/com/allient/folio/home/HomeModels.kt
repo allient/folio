@@ -140,6 +140,8 @@ data class HomePreferences(
     val navigation: String = HomeNavigationStyle.TABS,
     /** The bar at the bottom floats as a piece of glass ([GlassBar]) instead of Material's bar. */
     val glassBar: Boolean = false,
+    /** The library shows folders, notes, canvases and books each under its own title, as it did before 1.1. */
+    val byKind: Boolean = false,
 )
 
 /** [id] is stored; [name] is the English fallback, the UI shows [accentName]. */

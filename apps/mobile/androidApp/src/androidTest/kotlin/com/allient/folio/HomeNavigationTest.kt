@@ -7,6 +7,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.allient.folio.home.HomeNavigationStyle
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
@@ -51,5 +52,31 @@ class HomeNavigationTest : WebPanelScreen() {
         tap("home-toggle-sidebar"); await("the sidebar") { node("home-sidebar") != null }
         tap("sidebar-preferences"); await("the preferences") { node("pref-navigation") != null }
         assertNull("the bar's look is of no use here", node("pref-bar"))
+    }
+
+    /** Mixed is one grid; By category gives each kind a title, and folds it beside others (cards: one row, list: four lines). */
+    @Test fun theLibraryIsMixedOrByCategory() {
+        val storage = NotebookStorage(context); val seed = "by-kind-${System.nanoTime()}"; val soon = System.currentTimeMillis() + 1_000_000
+        storage.save(storage.load() + (0..8).flatMap { n -> listOf(Notebook(id = "$seed-n$n", title = "Note $n", updatedAt = soon - n), Notebook(id = "$seed-c$n", title = "Canvas $n", updatedAt = soon - n, infiniteCanvas = true)) })
+        try {
+            store.write(store.read().copy(viewMode = "grid", sort = com.allient.folio.home.HomeSort.Edited, byKind = false))
+            open(HomeNavigationStyle.TABS) {
+                assertNull("mixed has no titles", node("section-notes")); assertNotNull(node("notebook-$seed-c0"))
+                tap("nav-preferences"); await("the choice") { node("pref-by-kind") != null }
+                repeat(6) { if (bounds(node("pref-by-kind")!!).height() < 40 || bounds(node("pref-by-kind")!!).bottom > bounds(node("nav-home")!!).top) drag(600f to 1100f, 600f to 800f) }
+                tap("pref-by-kind"); Thread.sleep(600); press("By category")
+                tap("nav-home"); await("the titles") { node("section-notes") != null }
+                assertEquals(true, store.read().byKind)
+                assertNotNull("one row", node("section-row-notes")); assertNull("out of the row", node("notebook-$seed-n8"))
+                tap("fold-notes"); await("all notes") { node("notebook-$seed-n8") != null }; assertNull(node("section-row-notes"))
+                tap("fold-notes"); await("one row again") { node("section-row-notes") != null }
+                tap("segment-canvas"); await("one kind is whole") { node("notebook-$seed-c8") != null && node("section-row-canvas") == null }
+            }
+            store.write(store.read().copy(viewMode = "list"))
+            open(HomeNavigationStyle.TABS) {
+                await("the titles") { node("section-notes") != null }; assertNotNull(node("notebook-$seed-n3")); assertNull("four lines", node("notebook-$seed-n4"))
+                tap("fold-notes"); await("all lines") { node("notebook-$seed-n4") != null }
+            }
+        } finally { storage.save(storage.load().filterNot { it.id.startsWith(seed) }) }
     }
 }

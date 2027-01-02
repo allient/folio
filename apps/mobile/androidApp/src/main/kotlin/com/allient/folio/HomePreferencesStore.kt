@@ -34,13 +34,13 @@ internal class HomePreferencesStore(private val context: Context) {
             appLock = AppLock.enabled(context),
             // Up to 1.1.0 there was only a switch for the tabs at the side.
             navigation = preferences.getString(NAVIGATION, null)?.takeIf { it in HomeNavigationStyle.all } ?: if (preferences.getBoolean(SIDE_TABS, false)) HomeNavigationStyle.SIDE else defaults.navigation,
-            glassBar = preferences.getBoolean(GLASS_BAR, defaults.glassBar),
+            glassBar = preferences.getBoolean(GLASS_BAR, defaults.glassBar), byKind = preferences.getBoolean(BY_KIND, defaults.byKind),
         )
     }
 
     fun write(value: HomePreferences) {
         preferences.edit().putString(ACCENT, value.accent).putString(CORNERS, value.corners).putString(VIEW, value.viewMode)
-            .putString(SORT, value.sort).putBoolean(FULLSCREEN, value.startFullscreen).putString(NAVIGATION, value.navigation).putBoolean(GLASS_BAR, value.glassBar).putBoolean(INK_SEARCH, value.searchHandwriting).putInt(RETENTION, value.trashRetentionDays)
+            .putString(SORT, value.sort).putBoolean(FULLSCREEN, value.startFullscreen).putString(NAVIGATION, value.navigation).putBoolean(GLASS_BAR, value.glassBar).putBoolean(BY_KIND, value.byKind).putBoolean(INK_SEARCH, value.searchHandwriting).putInt(RETENTION, value.trashRetentionDays)
             .putString(PROFESSION, value.profession).putString(THEME, value.theme).putString(DARK_BACKGROUND, value.darkBackground).putString(OWN_COLOURS, InkColours.encode(value.ownColours))
             .putString(SEARCHES, RecentSearches.encode(value.recentSearches)).apply()
     }
@@ -69,6 +69,7 @@ internal class HomePreferencesStore(private val context: Context) {
         private const val SIDE_TABS = "side_tabs"
         const val NAVIGATION = "navigation"
         const val GLASS_BAR = "glass_bar"
+        const val BY_KIND = "library_by_kind"
         const val FULLSCREEN = "start_fullscreen"
         private const val INK_SEARCH = "search-handwriting"
         const val RETENTION = "trash_retention_days"

@@ -355,6 +355,10 @@
     <string name="prefs_bar_title">नीचे की पट्टी</string>
     <string name="prefs_bar_detail">लिक्विड ग्लास पेज के ऊपर तैरता है और पेज उसके पार दिखता है।</string>
     <string name="prefs_bar_glass">लिक्विड ग्लास</string>
+    <string name="prefs_by_kind_title">लाइब्रेरी का लेआउट</string>
+    <string name="prefs_by_kind_detail">मिला-जुला सब कुछ एक साथ दिखाता है। श्रेणी के अनुसार फ़ोल्डर, नोट, कैनवास और किताबों को अलग शीर्षक देता है, समेटें और फैलाएं के साथ।</string>
+    <string name="prefs_by_kind_mixed">मिला-जुला</string>
+    <string name="prefs_by_kind_on">श्रेणी के अनुसार</string>
     <string name="prefs_view_title">डिफ़ॉल्ट व्यू</string>
     <string name="prefs_view_detail">लाइब्रेरी के ग्रिड और सूची मेन्यू आइटम से भी यह बदलता है।</string>
     <string name="prefs_sort_title">डिफ़ॉल्ट क्रम</string>

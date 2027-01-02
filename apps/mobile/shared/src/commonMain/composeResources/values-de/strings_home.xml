@@ -355,6 +355,10 @@
     <string name="prefs_bar_title">Untere Leiste</string>
     <string name="prefs_bar_detail">Flüssiges Glas schwebt über der Seite und lässt sie durchscheinen.</string>
     <string name="prefs_bar_glass">Flüssiges Glas</string>
+    <string name="prefs_by_kind_title">Aufbau der Bibliothek</string>
+    <string name="prefs_by_kind_detail">Gemischt zeigt alles zusammen. Nach Kategorie gibt Ordnern, Notizen, Leinwänden und Büchern je einen Titel, zum Ein- und Ausklappen.</string>
+    <string name="prefs_by_kind_mixed">Gemischt</string>
+    <string name="prefs_by_kind_on">Nach Kategorie</string>
     <string name="prefs_view_title">Standardansicht</string>
     <string name="prefs_view_detail">Auch die Menüpunkte „Raster“ und „Liste“ der Bibliothek ändern dies.</string>
     <string name="prefs_sort_title">Standardsortierung</string>

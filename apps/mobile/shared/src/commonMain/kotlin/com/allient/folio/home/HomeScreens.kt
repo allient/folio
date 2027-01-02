@@ -300,6 +300,10 @@ internal fun PreferencesScreen(value: HomePreferences, onChange: (HomePreference
                             value.viewMode, "pref-view", "view") { onChange(value.copy(viewMode = it)) }
                     }
                     PreferenceDivider()
+                    PreferenceRow(stringResource(Res.string.prefs_by_kind_title), stringResource(Res.string.prefs_by_kind_detail)) {
+                        PreferenceSelect(listOf(false to stringResource(Res.string.prefs_by_kind_mixed), true to stringResource(Res.string.prefs_by_kind_on)), value.byKind, "pref-by-kind", "by-kind") { onChange(value.copy(byKind = it)) }
+                    }
+                    PreferenceDivider()
                     PreferenceRow(stringResource(Res.string.prefs_sort_title), stringResource(Res.string.prefs_sort_detail)) {
                         PreferenceSelect(HomeSort.all.map { (id, _) -> id to sortName(id) }, value.sort, "pref-sort", "sort") { onChange(value.copy(sort = it)) }
                     }

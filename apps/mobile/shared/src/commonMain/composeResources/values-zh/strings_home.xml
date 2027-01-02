@@ -339,6 +339,10 @@
     <string name="prefs_bar_title">底部导航栏</string>
     <string name="prefs_bar_detail">液态玻璃悬浮在页面上方，并透出页面内容。</string>
     <string name="prefs_bar_glass">液态玻璃</string>
+    <string name="prefs_by_kind_title">资料库布局</string>
+    <string name="prefs_by_kind_detail">混合将所有内容放在一起。按类别为文件夹、笔记、画布和书籍分别显示标题，可收起和展开。</string>
+    <string name="prefs_by_kind_mixed">混合</string>
+    <string name="prefs_by_kind_on">按类别</string>
     <string name="prefs_view_title">默认视图</string>
     <string name="prefs_view_detail">资料库菜单中的“网格”和“列表”也会更改此设置。</string>
     <string name="prefs_sort_title">默认排序</string>

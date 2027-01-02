@@ -371,6 +371,10 @@
     <string name="prefs_bar_title">Barre du bas</string>
     <string name="prefs_bar_detail">Le verre liquide flotte sur la page et la laisse transparaître.</string>
     <string name="prefs_bar_glass">Verre liquide</string>
+    <string name="prefs_by_kind_title">Organisation de la bibliothèque</string>
+    <string name="prefs_by_kind_detail">Mélangé montre tout ensemble. Par catégorie donne un titre aux dossiers, notes, canevas et livres, avec Replier et Déplier.</string>
+    <string name="prefs_by_kind_mixed">Mélangé</string>
+    <string name="prefs_by_kind_on">Par catégorie</string>
     <string name="prefs_view_title">Affichage par défaut</string>
     <string name="prefs_view_detail">Les options Grille et Liste du menu de la bibliothèque le modifient aussi.</string>
     <string name="prefs_sort_title">Tri par défaut</string>

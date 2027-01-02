@@ -355,6 +355,10 @@
     <string name="prefs_bar_title">Bottom bar</string>
     <string name="prefs_bar_detail">Liquid glass floats over the page and lets it shine through.</string>
     <string name="prefs_bar_glass">Liquid glass</string>
+    <string name="prefs_by_kind_title">Library layout</string>
+    <string name="prefs_by_kind_detail">Mixed shows everything in one grid. By category gives folders, notes, canvases and books a title each, with Fold and Unfold.</string>
+    <string name="prefs_by_kind_mixed">Mixed</string>
+    <string name="prefs_by_kind_on">By category</string>
     <string name="prefs_view_title">Default view</string>
     <string name="prefs_view_detail">The library's Grid and List menu items change this too.</string>
     <string name="prefs_sort_title">Default sort</string>

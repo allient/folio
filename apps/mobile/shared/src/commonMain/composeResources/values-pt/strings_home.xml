@@ -348,6 +348,10 @@
     <string name="prefs_bar_title">Barra inferior</string>
     <string name="prefs_bar_detail">O vidro líquido flutua sobre a página e deixa vê-la.</string>
     <string name="prefs_bar_glass">Vidro líquido</string>
+    <string name="prefs_by_kind_title">Organização da biblioteca</string>
+    <string name="prefs_by_kind_detail">Misturado mostra tudo junto. Por categoria dá um título a pastas, notas, telas e livros, com Recolher e Expandir.</string>
+    <string name="prefs_by_kind_mixed">Misturado</string>
+    <string name="prefs_by_kind_on">Por categoria</string>
     <string name="prefs_view_title">Visualização padrão</string>
     <string name="prefs_view_detail">As opções Grade e Lista do menu da biblioteca também mudam isso.</string>
     <string name="prefs_sort_title">Ordem padrão</string>

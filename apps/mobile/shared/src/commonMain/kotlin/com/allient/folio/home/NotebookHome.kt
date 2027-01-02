@@ -92,6 +92,8 @@ private val Line: Color get() = HomeLine
 /** The name of the feature, the same in every language. */
 const val FOLIO_DROP = "FolioDrop"
 private enum class HomeView { Home, Recent, Favorites }
+/** How many lines of a folded kind the list shows. */
+private const val FoldedLines = 4
 internal enum class Symbol(val icon: ImageVector) {
     Trash(FolioIcons.Trash), Copy(FolioIcons.Copy), Rename(FolioIcons.Rename), Share(FolioIcons.Share), Folder(FolioIcons.Folder),
     All(FolioIcons.Grid), Star(FolioIcons.Favorite), Clock(FolioIcons.Recent), Chat(FolioIcons.Chat), Hub(FolioIcons.Template), Tag(FolioIcons.Tag),
@@ -218,7 +220,7 @@ fun NotebookHome(
     var fabMenu by remember { mutableStateOf(false) }
     var newBoard by remember { mutableStateOf(false) }
     var selecting by rememberSaveable { mutableStateOf(false) }
-    /** The kinds of Favorites shown whole ("+notes") or as one row ("-notes") by hand. */
+    /** The kinds shown whole ("+Home:all:notes") or folded ("-Home:all:notes") by hand. */
     var folds by rememberSaveable(saver = listSaver<MutableState<Set<String>>, String>({ it.value.toList() }, { mutableStateOf(it.toSet()) })) { mutableStateOf(setOf()) }
     /** The folders unfolded in the list. */
     var unfolded by rememberSaveable(saver = listSaver<MutableState<Set<String>>, String>({ it.value.toList() }, { mutableStateOf(it.toSet()) })) { mutableStateOf(setOf()) }
@@ -347,12 +349,14 @@ fun NotebookHome(
     }).let(::sortedFolders)
     fun documents(notes: List<HomeNotebook>, books: List<HomeBook>): List<Entry> = (notes.filter { if (it.infinite) showCanvas else showNotes }.map(::NoteEntry) + (if (showBooks) books.map(::BookEntry) else emptyList()))
         .sortedFor(preferences.sort, recent, { it.title }, { it.changed }, { it.created }, { it.type }, { it.opened })
+    // Favorites always has a shelf for each kind; the library when asked. Recent and a tag stay in one piece.
+    val shelves = !global && (favorites || view == HomeView.Home && preferences.byKind)
     val sections = buildList {
         if (folderId != null && dragArmedId != null) add(Section("parent", stringResource(Res.string.home_section_move_out), listOf(FolderEntry(null))))
         if (folderMatches.isNotEmpty()) add(Section("folders", stringResource(Res.string.home_section_folders), folderMatches.map(::FolderEntry)))
-        // Everything else is one grid: what a thing is shows in its shape, so it needs no shelf of its own.
+        // Without shelves everything else is one grid: what a thing is shows in its shape.
         val documents = documents(noteMatches, bookMatches)
-        if (favorites && !global) listOf("notes" to Res.string.home_segment_notes, "canvas" to Res.string.home_segment_canvas, "books" to Res.string.home_segment_books).forEach { (kind, title) ->
+        if (shelves) listOf("notes" to Res.string.home_segment_notes, "canvas" to Res.string.home_segment_canvas, "books" to Res.string.home_segment_books).forEach { (kind, title) ->
             documents.filter { entry -> kind == when (entry) { is NoteEntry -> if (entry.note.infinite) "canvas" else "notes"; else -> "books" } }
                 .takeIf { it.isNotEmpty() }?.let { add(Section(kind, stringResource(title), it)) }
         }
@@ -360,12 +364,23 @@ fun NotebookHome(
     }
     val list = preferences.viewMode == "list" && !favorites // Favorites are always cards.
     // The list unfolds a folder in place. Recent, favourites and tags are flat: what they show can lie anywhere.
-    val rows: List<TreeRow<Entry>> = if (!list) emptyList() else {
+    val kinds = sections.count { it.key != "folders" && it.key != "parent" }
+    fun foldKey(section: Section) = "$viewName:$segment:${section.key}"
+    /** Beside other kinds each starts folded, so all of them are in sight; one alone is shown whole. Folders open for what is dragged to them. */
+    fun shelfOpen(section: Section) = section.key == "folders" && dragArmedId != null || "+${foldKey(section)}" in folds ||
+        "-${foldKey(section)}" !in folds && (if (section.key == "folders") kinds == 0 else segment != "all" || kinds <= 1)
+    fun turnShelf(section: Section) { val open = shelfOpen(section); val key = foldKey(section); folds = folds - "+$key" - "-$key" + (if (open) "-" else "+").plus(key) }
+    // While things are ticked every shelf of the list is open: nothing out of sight is moved or deleted.
+    val rowsIn: Map<String, List<TreeRow<Entry>>> = if (!list) emptyMap() else {
         val foldersIn = folders.groupBy { folders.parentOf(it) }
         val notesIn = liveNotes.groupBy { placed(it.folderId) }; val booksIn = liveBooks.groupBy { placed(it.folderId) }
         val inside: (String) -> List<Entry> = { id -> sortedFolders(foldersIn[id].orEmpty()).map(::FolderEntry) + documents(notesIn[id].orEmpty(), booksIn[id].orEmpty()) }
-        treeRows(sections.filter { it.key != "parent" }.flatMap { it.entries }, unfolded, { (it as? FolderEntry)?.folder?.id }, { inside(it).isNotEmpty() }, inside)
+        fun tree(entries: List<Entry>) = treeRows(entries, unfolded, { (it as? FolderEntry)?.folder?.id }, { inside(it).isNotEmpty() }, inside)
+        val shown = sections.filter { it.key != "parent" }
+        if (shelves) shown.associate { it.key to tree(if (selecting || shelfOpen(it)) it.entries else it.entries.take(FoldedLines)) }
+        else mapOf("" to tree(shown.flatMap { it.entries }))
     }
+    val rows = rowsIn.values.flatten()
     /** Folding a folder also lets go of what was ticked in it: nothing out of sight is moved or deleted. */
     val fold: (String) -> Unit = { id ->
         if (id !in unfolded) unfolded = unfolded + id
@@ -706,17 +721,20 @@ fun NotebookHome(
                                             }
                                         }
                                     }
-                                sections.filter { grid || it.key == "parent" }.forEach { section ->
+                                val listRows: LazyGridScope.(List<TreeRow<Entry>>) -> Unit = { lines ->
+                                    itemsIndexed(lines, key = { _, row -> row.item.key }, contentType = { _, row -> row.item::class }) { index, row -> Box(Modifier.animateItem()) { entryTile(row.item, row, index % 2 == 1) } }
+                                }
+                                sections.filter { grid || shelves || it.key == "parent" }.forEach { section ->
                                     if (section.key == "parent") item(key = "header-${section.key}", span = { GridItemSpan(maxLineSpan) }) { SectionHeader(section.key, section.title) }
-                                    val shelf = favorites && !global
-                                    val foldable = shelf && section.entries.size > columns
-                                    // A kind alone is shown whole; beside others each starts as one row, so all of them are in sight.
-                                    val open = !foldable || (if (sections.size == 1) "-${section.key}" !in folds else "+${section.key}" in folds)
+                                    val shelf = shelves && section.key != "parent"
+                                    val foldable = shelf && section.entries.size > (if (grid) columns else FoldedLines) && (grid || !selecting)
+                                    val open = !foldable || shelfOpen(section)
                                     if (shelf) item(key = "header-${section.key}", span = { GridItemSpan(maxLineSpan) }) {
-                                        FoldingHeader(section.key, section.title, section.entries.size, open, if (!foldable) null else ({ folds = folds - "+${section.key}" - "-${section.key}" + (if (open) "-" else "+").plus(section.key) }))
+                                        FoldingHeader(section.key, section.title, section.entries.size, open, if (!foldable) null else ({ turnShelf(section) }))
                                     }
+                                    if (shelf && !grid) listRows(rowsIn[section.key].orEmpty())
                                     // Folded, a kind is one row that scrolls sideways through all of it.
-                                    if (!open) item(key = "row-${section.key}", span = { GridItemSpan(maxLineSpan) }) {
+                                    else if (!open) item(key = "row-${section.key}", span = { GridItemSpan(maxLineSpan) }) {
                                         LazyRow(Modifier.requiredWidth(this@BoxWithConstraints.maxWidth).testTag("section-row-${section.key}"), contentPadding = PaddingValues(horizontal = pad), horizontalArrangement = Arrangement.spacedBy(gap)) {
                                             items(section.entries, key = { it.key }, contentType = { it::class }) { entry -> Box(Modifier.width(cards.tile)) { entryTile(entry, null, false) } }
                                         }
@@ -724,7 +742,7 @@ fun NotebookHome(
                                     else items(section.entries, key = { it.key }, contentType = { it::class }) { entry -> entryTile(entry, null, false) }
                                     item(key = "gap-${section.key}", span = { GridItemSpan(maxLineSpan) }) { Spacer(Modifier.height(4.dp)) }
                                 }
-                                itemsIndexed(rows, key = { _, row -> row.item.key }, contentType = { _, row -> row.item::class }) { index, row -> Box(Modifier.animateItem()) { entryTile(row.item, row, index % 2 == 1) } }
+                                if (!shelves) listRows(rows)
                                 if (sections.isEmpty()) item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
                                     Column(Modifier.fillMaxWidth().padding(vertical = 56.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                                         Text(stringResource(when {

@@ -348,6 +348,10 @@
     <string name="prefs_bar_title">Barra inferior</string>
     <string name="prefs_bar_detail">El vidrio líquido flota sobre la página y la deja ver.</string>
     <string name="prefs_bar_glass">Vidrio líquido</string>
+    <string name="prefs_by_kind_title">Organización de la biblioteca</string>
+    <string name="prefs_by_kind_detail">Mezclado muestra todo junto. Por categoría da un título a carpetas, notas, lienzos y libros, con Contraer y Expandir.</string>
+    <string name="prefs_by_kind_mixed">Mezclado</string>
+    <string name="prefs_by_kind_on">Por categoría</string>
     <string name="prefs_view_title">Vista predeterminada</string>
     <string name="prefs_view_detail">Las opciones Cuadrícula y Lista del menú de la biblioteca también la cambian.</string>
     <string name="prefs_sort_title">Orden predeterminado</string>

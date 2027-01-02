@@ -355,6 +355,10 @@
     <string name="prefs_bar_title">Alt çubuk</string>
     <string name="prefs_bar_detail">Sıvı cam sayfanın üzerinde yüzer ve sayfayı gösterir.</string>
     <string name="prefs_bar_glass">Sıvı cam</string>
+    <string name="prefs_by_kind_title">Kitaplık düzeni</string>
+    <string name="prefs_by_kind_detail">Karışık her şeyi bir arada gösterir. Kategoriye göre; klasörlere, notlara, tuvallere ve kitaplara ayrı başlık verir, Daralt ve Genişlet ile.</string>
+    <string name="prefs_by_kind_mixed">Karışık</string>
+    <string name="prefs_by_kind_on">Kategoriye göre</string>
     <string name="prefs_view_title">Varsayılan görünüm</string>
     <string name="prefs_view_detail">Kitaplık menüsündeki Izgara ve Liste seçenekleri de bunu değiştirir.</string>
     <string name="prefs_sort_title">Varsayılan sıralama</string>
