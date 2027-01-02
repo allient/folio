@@ -651,11 +651,11 @@
     <string name="whats_new_title">Yenilikler</string>
     <string name="about_whats_new">Bu sürümdeki yenilikler</string>
     <string name="whats_new_close">Anladım</string>
-    <string name="whats_new_look">Yeni görünüm: altta sekmeler, daha kısa çubuklar ve gerçek kalem gibi çizilmiş kalemleriniz.</string>
-    <string name="whats_new_reader">Kitaplarda bir bölümü çevirin, altı biçimde işaretleyin ya da bir kelimeye bakıp kelime listenize kaydedin.</string>
-    <string name="whats_new_study">Çalışma, sıradakileri tek listede toplar: zamanı gelen kartlar, kitabınız ve son tuvaliniz.</string>
-    <string name="whats_new_lock">Folio’yu parmak izi, yüz veya ekran kilidiyle kilitleyin: Tercihler → Folio’yu kilitle.</string>
-    <string name="whats_new_backup">Yedeklerin kendi sekmesi var ve başlattığınız yedekleme Folio’dan çıksanız da sürer.</string>
+    <string name="whats_new_calendar">Elle yazabileceğiniz bir takvim: her gün için bir sayfa, etkinlikler ve hatırlatıcılar.</string>
+    <string name="whats_new_books">Kitaplarda: düz vurgular, istediğiniz sırada PDF sayfaları ve siyah kalan siyah metin.</string>
+    <string name="whats_new_notes">Defterlerde: yazınızı düzeltin, yapışkan notları katlayın, video ekleyin ve tüm araçları üste alın.</string>
+    <string name="whats_new_study">Çalışma: yanıtları kapatın, bir sayfayı yeniden çözün ve hatalarınızı bir arada tutun.</string>
+    <string name="whats_new_library">Kitaplığınız istediğiniz gibi: alt çubuk veya kenar çubuğu, karışık veya kategoriye göre, ⋮ menüsünde.</string>
     <string name="library_show_inside">%1$s içeriğini göster</string>
     <string name="library_hide_inside">%1$s içeriğini gizle</string>
     <string name="library_column_size">Boyut</string>

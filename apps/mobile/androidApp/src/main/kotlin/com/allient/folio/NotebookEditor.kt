@@ -422,7 +422,7 @@ internal fun NotebookEditor(
     LaunchedEffect(horizontalPageSwipe, longPressSelectEnabled) {
         preferences.edit().putBoolean("horizontalPageSwipe", horizontalPageSwipe).putBoolean("fingerHold", longPressSelectEnabled).apply()
     }
-    LaunchedEffect(toolbarTools) { preferences.edit().putStringSet("toolbarTools", toolbarTools).putBoolean("toolbarBlockToolsAdded", true).putBoolean("toolbarLaserAdded", true).putBoolean("toolbarAskAdded", true).putBoolean("toolbarPagesAdded", true).putBoolean("toolbarStudyAdded", true).putBoolean("toolbarStampsAdded", true).putBoolean("toolbarBeautifyAdded", true).putBoolean("toolbarHideAdded", true).apply() }
+    LaunchedEffect(toolbarTools) { preferences.edit().putStringSet("toolbarTools", toolbarTools).putBoolean("toolbarBlockToolsAdded", true).putBoolean("toolbarLaserAdded", true).apply { if (AssistantState.offered) putBoolean("toolbarAskAdded", true) }.putBoolean("toolbarPagesAdded", true).putBoolean("toolbarStudyAdded", true).putBoolean("toolbarStampsAdded", true).putBoolean("toolbarBeautifyAdded", true).putBoolean("toolbarHideAdded", true).apply() }
     LaunchedEffect(eraserMode, eraserWidth, eraseActiveLayerOnly, autoReturnToPen) {
         preferences.edit().putString("eraserMode", eraserMode.name).putFloat("eraserWidth", eraserWidth)
             .putBoolean("eraseActiveLayerOnly", eraseActiveLayerOnly).putBoolean("autoReturnToPen", autoReturnToPen).apply()
@@ -1556,7 +1556,7 @@ internal fun NotebookEditor(
                 // Listed in the bar's own order: drag a grip here, or long-press the bar, to rearrange both.
                 Text(stringResource(R.string.editor_toolbar_reorder_hint), fontSize = 12.sp, color = ChromeMuted)
                 val tools = listOf("Template", "Layers", "Shapes", "Lasso", "Fill", "Laser", "Beautify", "Pressure", "Gestures", "Table", "Stickers", "Stamps", "Sticky", "Study", "Ask", "Timer", "Ruler", "Zoom", "Page layout", "Text", "Insert", "Web", "Beside", "Pages", "Page +", "Share", HideTools)
-                    .filter { it != HideTools || toolsAtSide }.sortedBy { railOrder.indexOf(it) }
+                    .filter { (it != HideTools || toolsAtSide) && (it != "Ask" || chat != null) }.sortedBy { railOrder.indexOf(it) }
                 ReorderableToolList(railOrder, tools, { railOrder = it }, { saveRailOrder(preferences, railOrder) }) { tool ->
                     Text(toolbarToolLabel(tool), Modifier.weight(1f), fontSize = 14.sp)
                     Switch(checked = tool in toolbarTools, onCheckedChange = { checked -> toolbarTools = if (checked) toolbarTools + tool else toolbarTools - tool; if (tool == "Laser" && !checked) laser.on = false; if (tool == "Beautify" && !checked) setBeautify(false); if (tool == "Study" && !checked) { endReview(); if (mode == CanvasMode.Cover) mode = CanvasMode.Write } })

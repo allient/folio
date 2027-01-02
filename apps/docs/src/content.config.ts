@@ -7,7 +7,7 @@ import { docsSchema } from '@astrojs/starlight/schema';
 // How the desktop app is built is a working document: it stays in the repository. Its users read features/desktop-app.md.
 export const collections = {
 	docs: defineCollection({
-		loader: glob({ pattern: ['**/*.{md,mdx}', '!**/README.md', '!roadmap/desktop-app.md'], base: '../../docs' }),
+		loader: glob({ pattern: ['**/*.{md,mdx}', '!**/README.md', '!roadmap/desktop-app.md', '!features/assistant.md'], base: '../../docs' }),
 		schema: docsSchema(),
 	}),
 };

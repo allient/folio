@@ -1190,7 +1190,7 @@ class ReaderActivity : AppCompatActivity() {
                         "Ask" -> InkRailButton(InkIcon.Chat, stringResource(R.string.chat_tool), { chromeVisible = false; panel = null; if (assistant.open) assistant.close() else { web.close(); assistant.show() } }, assistant.open, tag = "reader-ask")
                         "Listen" -> InkRailButton(InkIcon.Listen, stringResource(R.string.reader_tool_listen), { readAloud() }, tag = "reader-listen")
                     } }
-                    barToolOrder.filter { pdf != null || it !in PDF_BAR_TOOLS }.forEach { id ->
+                    barToolOrder.filter { (pdf != null || it !in PDF_BAR_TOOLS) && (it != "Ask" || AssistantState.offered) }.forEach { id ->
                         key(id) {
                             when (id) {
                                 "Notebook", "Note", "Select", "Listen", "Ask" -> bookAction(id)
@@ -1896,7 +1896,7 @@ class ReaderActivity : AppCompatActivity() {
                         val labels = mapOf("Eraser" to R.string.reader_eraser, "Laser" to R.string.tools_laser_short, "History" to R.string.reader_undo_redo,
                             "Bookmark" to R.string.reader_bookmark, "Gestures" to R.string.reader_gestures,
                             "Notebook" to R.string.reader_tool_notebook, "Note" to R.string.reader_kind_note, "Select" to R.string.reader_select, "Listen" to R.string.reader_tool_listen, "Ask" to R.string.chat_tool)
-                        val rows = barToolOrder.filter { pdf != null || it !in PDF_BAR_TOOLS }
+                        val rows = barToolOrder.filter { (pdf != null || it !in PDF_BAR_TOOLS) && (it != "Ask" || AssistantState.offered) }
                         ReorderableToolList(barToolOrder, rows, { barToolOrder = it }, { settings.edit().putString("barToolOrder", barToolOrder.joinToString(",")).apply() }) { id ->
                             Text(stringResource(labels.getValue(id)), Modifier.weight(1f), fontSize = 14.sp)
                             Switch(id !in hiddenBarTools, { setBarTool(id, it) }, Modifier.testTag("reader-bar-$id"))

@@ -75,6 +75,8 @@ internal class AssistantState(application: Application) : AndroidViewModel(appli
     companion object {
         /** Replaced in tests, so that nothing is ever sent from them. */
         var connection: () -> AssistantTransport = ::AssistantHttp
+        /** Whether Folio offers the assistant at all. Off: no button, no setting, and no key can be typed (docs/features/assistant.md, Turning it on). */
+        var offered = false
     }
 
     /** The resources of the screen, which follow the language of the app. */

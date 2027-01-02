@@ -192,7 +192,7 @@ Not a government app. No financial features. No health features.
 
 ### Calendar permission
 
-From the version after 1.1.0 on: `READ_CALENDAR`, asked for only when the person turns on **Calendars → Show the calendars of this device**. The events are read on the device to be shown and are sent nowhere, so nothing is added to the Data safety form. Check in Play Console whether the permission needs an answer of its own.
+Since 1.1.1: `READ_CALENDAR`, asked for only when the person turns on **Calendars → Show the calendars of this device**. The events are read on the device to be shown and are sent nowhere, so nothing is added to the Data safety form. Check in Play Console whether the permission needs an answer of its own.
 
 ### Foreground service permissions
 

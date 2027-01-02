@@ -1,8 +1,6 @@
-Folio 1.1.0
-- Novo visual: abas embaixo, barras mais curtas e canetas de verdade.
-- Livros: traduza trechos, seis tipos de marcas, dicionário com seu vocabulário e páginas nítidas ao ampliar.
-- Estudar: cartões pendentes, seu livro e sua última tela em uma lista.
-- Bloqueie o Folio, digitalize papel, importe baralhos do Anki.
-- Os backups continuam ao sair do Folio.
-- Segure a caneta para todo tipo de seta.
-- Corrigido: piscadas entre pastas e falhas em curvas pequenas.
+Folio 1.1.1
+- Calendário para escrever à mão: uma página por dia, eventos e lembretes.
+- Cadernos: endireite a letra, dobre notas, adicione vídeos e GIFs, ferramentas no topo.
+- Livros: marca-texto reto e páginas de PDF reordenadas.
+- Biblioteca: barra lateral, categorias e Liquid glass.
+- Corrigido: o texto preto continua preto sob o marca-texto, os ajustes funcionam com a caneta, todas as setas podem ser editadas.

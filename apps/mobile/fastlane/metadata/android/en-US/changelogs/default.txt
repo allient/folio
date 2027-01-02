@@ -1,8 +1,6 @@
-Folio 1.1.0
-- A new look: tabs at the bottom, shorter bars and pens drawn as real pens.
-- Books: translate passages, six kinds of marks, a dictionary with your own vocabulary, and sharp pages when you zoom.
-- Study: cards that are due, your book and your last canvas in one list.
-- Lock Folio, scan paper, import Anki decks.
-- Backups go on after you leave Folio.
-- Hold to draw every kind of arrow.
-- Fixed: flicker between folders, and gaps in small curves.
+Folio 1.1.1
+- A calendar to write on by hand: a page for each day, events and reminders.
+- Notebooks: straighten writing, fold sticky notes, add videos and GIFs, all tools at the top.
+- Books: straight highlighter and rearranged PDF pages.
+- Library: sidebar, categories and Liquid glass.
+- Fixed: black words stay black under the highlighter, every setting works with the pen, all arrows can be edited.

@@ -651,11 +651,11 @@
     <string name="whats_new_title">नया क्या है</string>
     <string name="about_whats_new">इस संस्करण में नया क्या है</string>
     <string name="whats_new_close">ठीक है</string>
-    <string name="whats_new_look">नया रूप: नीचे टैब, छोटी पट्टियाँ और असली पेन जैसे दिखते आपके पेन।</string>
-    <string name="whats_new_reader">किताबों में किसी अंश का अनुवाद करें, उसे छह तरीकों से चिह्नित करें, या शब्द का अर्थ देखकर उसे अपनी शब्दावली में सहेजें।</string>
-    <string name="whats_new_study">पढ़ाई में आगे का सब कुछ एक सूची में: बाकी कार्ड, आपकी किताब और आपका पिछला कैनवास।</string>
-    <string name="whats_new_lock">Folio को फ़िंगरप्रिंट, चेहरे या स्क्रीन लॉक से लॉक करें: सेटिंग → Folio लॉक करें।</string>
-    <string name="whats_new_backup">बैकअप का अब अपना टैब है, और आपका शुरू किया बैकअप Folio छोड़ने पर भी चलता रहता है।</string>
+    <string name="whats_new_calendar">हाथ से लिखने वाला कैलेंडर: हर दिन के लिए एक पेज, इवेंट और रिमाइंडर के साथ।</string>
+    <string name="whats_new_books">किताबों में: सीधी हाइलाइट, आपके चुने क्रम में PDF पेज, और काला टेक्स्ट जो काला ही रहता है।</string>
+    <string name="whats_new_notes">नोटबुक में: अपनी लिखावट सीधी करें, स्टिकी नोट मोड़ें, वीडियो जोड़ें और सारे टूल ऊपर रखें।</string>
+    <string name="whats_new_study">पढ़ाई: उत्तर ढकें, पेज को फिर से हल करें और अपनी गलतियाँ एक जगह रखें।</string>
+    <string name="whats_new_library">लाइब्रेरी अपने तरीके से: नीचे की पट्टी या साइडबार, मिली-जुली या श्रेणी के अनुसार, ⋮ मेनू में।</string>
     <string name="library_show_inside">%1$s की सामग्री दिखाएँ</string>
     <string name="library_hide_inside">%1$s की सामग्री छिपाएँ</string>
     <string name="library_column_size">आकार</string>

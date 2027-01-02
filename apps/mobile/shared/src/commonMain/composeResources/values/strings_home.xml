@@ -651,11 +651,11 @@
     <string name="whats_new_title">What’s new</string>
     <string name="about_whats_new">What’s new in this version</string>
     <string name="whats_new_close">Got it</string>
-    <string name="whats_new_look">A new look: tabs at the bottom, shorter bars, and your pens drawn as real pens.</string>
-    <string name="whats_new_reader">In books, translate a passage, mark it in six styles, or look a word up and save it to your vocabulary.</string>
-    <string name="whats_new_study">Study puts what is next in one list: cards that are due, your book and your last canvas.</string>
-    <string name="whats_new_lock">Lock Folio with your fingerprint, face or screen lock: Preferences → Lock Folio.</string>
-    <string name="whats_new_backup">Backups has its own tab, and Back up now goes on after you leave Folio.</string>
+    <string name="whats_new_calendar">A calendar you write on by hand: a page for each day, with events and reminders.</string>
+    <string name="whats_new_books">In books: straight highlights, PDF pages in the order you choose, and black words that stay black.</string>
+    <string name="whats_new_notes">In notebooks: straighten your writing, fold sticky notes, add videos, and put all tools at the top.</string>
+    <string name="whats_new_study">Study: cover the answers, solve a page again and keep your mistakes together.</string>
+    <string name="whats_new_library">Your library, your way: bottom bar or sidebar, mixed or by category, in the ⋮ menu.</string>
     <string name="library_show_inside">Show what is in %1$s</string>
     <string name="library_hide_inside">Hide what is in %1$s</string>
     <string name="library_column_size">Size</string>

@@ -191,7 +191,7 @@ Not done: moving runs of a straight or curved arrow, routes around other shapes 
 ## Lines that stay attached, and snapping
 
 While lassoed shapes are dragged:
-- **Attached lines:** a straight line, arrow or double arrow from the Shapes tool whose end touches one of them (within 14 dp of its box) moves that end along and is redrawn, head included (`StickyConnectors`). The link is found from the drawing each time, never stored.
+- **Attached lines:** a straight line from the Shapes tool, or an arrow made before version 1.1.1, whose end touches one of them (within 14 dp of its box) moves that end along and is redrawn, head included (`StickyConnectors`). The link is found from the drawing each time, never stored.
 - **Snapping:** the dragged shapes snap their edges and centres to other shapes within 8 dp, and dashed guide lines show the alignment (`ShapeSnap`).
 
 ## Tests

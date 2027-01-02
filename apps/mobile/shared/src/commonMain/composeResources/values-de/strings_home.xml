@@ -651,11 +651,11 @@
     <string name="whats_new_title">Neuigkeiten</string>
     <string name="about_whats_new">Neu in dieser Version</string>
     <string name="whats_new_close">Verstanden</string>
-    <string name="whats_new_look">Neues Design: Tabs unten, kürzere Leisten und deine Stifte als echte Stifte gezeichnet.</string>
-    <string name="whats_new_reader">In Büchern: Übersetze eine Stelle, markiere sie auf sechs Arten oder schlage ein Wort nach und speichere es in deinem Wortschatz.</string>
-    <string name="whats_new_study">Lernen zeigt in einer Liste, was als Nächstes dran ist: fällige Karten, dein Buch und deine letzte Leinwand.</string>
-    <string name="whats_new_lock">Sperre Folio mit Fingerabdruck, Gesicht oder Displaysperre: Einstellungen → Folio sperren.</string>
-    <string name="whats_new_backup">Backups haben einen eigenen Tab, und ein gestartetes Backup läuft weiter, wenn du Folio verlässt.</string>
+    <string name="whats_new_calendar">Ein Kalender zum Schreiben von Hand: eine Seite pro Tag, mit Terminen und Erinnerungen.</string>
+    <string name="whats_new_books">In Büchern: gerade Markierungen, PDF-Seiten in deiner Reihenfolge und schwarzer Text, der schwarz bleibt.</string>
+    <string name="whats_new_notes">In Notizbüchern: Schrift begradigen, Haftnotizen falten, Videos einfügen und alle Werkzeuge oben anordnen.</string>
+    <string name="whats_new_study">Lernen: Antworten abdecken, eine Seite noch einmal lösen und Fehler sammeln.</string>
+    <string name="whats_new_library">Deine Bibliothek, wie du sie magst: Leiste unten oder an der Seite, gemischt oder nach Kategorie, im Menü ⋮.</string>
     <string name="library_show_inside">Inhalt von %1$s anzeigen</string>
     <string name="library_hide_inside">Inhalt von %1$s ausblenden</string>
     <string name="library_column_size">Größe</string>

@@ -1,8 +1,6 @@
-Folio 1.1.0
-- Nouveau design : onglets en bas, barres plus courtes, vrais stylos.
-- Livres : traduction, six styles de marques, dictionnaire avec votre vocabulaire, pages nettes en zoomant.
-- Étudier : cartes à revoir, livre et dernier canevas en une liste.
-- Verrouillez Folio, numérisez, importez des paquets Anki.
-- Les sauvegardes continuent hors de Folio.
-- Maintenez le stylo pour toutes sortes de flèches.
-- Corrigé : clignotement entre dossiers, trous dans les petites courbes.
+Folio 1.1.1
+- Calendrier à écrire à la main : une page par jour, événements et rappels.
+- Cahiers : écriture redressée, notes pliées, vidéos et GIF, outils en haut.
+- Livres : surligneur droit et pages PDF réordonnées.
+- Bibliothèque : barre latérale, catégories et Liquid glass.
+- Corrigé : le texte noir reste noir sous le surligneur, les réglages répondent au stylet, toutes les flèches se modifient.

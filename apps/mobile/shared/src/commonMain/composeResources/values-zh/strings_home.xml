@@ -634,11 +634,11 @@
     <string name="whats_new_title">新功能</string>
     <string name="about_whats_new">此版本的新功能</string>
     <string name="whats_new_close">知道了</string>
-    <string name="whats_new_look">全新外观：底部标签页、更简洁的工具栏，画笔也画成了真实的笔。</string>
-    <string name="whats_new_reader">在书中翻译段落、用六种样式标记，或查单词并保存到生词本。</string>
-    <string name="whats_new_study">“学习”把接下来要做的事放进一个列表：到期的卡片、正在读的书和最近的画布。</string>
-    <string name="whats_new_lock">用指纹、面容或屏幕锁锁定 Folio：偏好设置 → 锁定 Folio。</string>
-    <string name="whats_new_backup">备份有了自己的标签页，您启动的备份在离开 Folio 后也会继续。</string>
+    <string name="whats_new_calendar">可以手写的日历：每天一页，并有日程和提醒。</string>
+    <string name="whats_new_books">在书籍中：荧光笔画得笔直，PDF 页面顺序由你决定，黑字保持黑色。</string>
+    <string name="whats_new_notes">在笔记本中：拉直手写字迹、折叠便利贴、添加视频，并可把所有工具放到顶部。</string>
+    <string name="whats_new_study">学习：遮住答案、重新做一页，并把错题集中在一起。</string>
+    <string name="whats_new_library">书库随你安排：底部栏或侧边栏，混合或按类别，都在 ⋮ 菜单中。</string>
     <string name="library_show_inside">显示“%1$s”中的内容</string>
     <string name="library_hide_inside">隐藏“%1$s”中的内容</string>
     <string name="library_column_size">大小</string>

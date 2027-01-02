@@ -1,8 +1,6 @@
-Folio 1.1.0
-- Neues Design: Tabs unten, kürzere Leisten, echte Stifte.
-- Bücher: Stellen übersetzen, sechs Markierungen, Wörterbuch mit eigenem Wortschatz, scharfe Seiten beim Zoomen.
-- Lernen: fällige Karten, dein Buch und deine letzte Leinwand in einer Liste.
-- Folio sperren, Papier scannen, Anki-Stapel importieren.
-- Backups laufen nach dem Verlassen weiter.
-- Stift halten für Pfeile aller Art.
-- Behoben: Flackern zwischen Ordnern, Lücken in kleinen Kurven.
+Folio 1.1.1
+- Kalender zum Schreiben von Hand: eine Seite pro Tag, Termine und Erinnerungen.
+- Notizbücher: Schrift begradigen, Notizen falten, Videos und GIFs, Werkzeuge oben.
+- Bücher: gerader Textmarker, PDF-Seiten umsortieren.
+- Bibliothek: Seitenleiste, Kategorien und Liquid Glass.
+- Behoben: Schwarzer Text bleibt unter dem Textmarker schwarz, Einstellungen gehen mit dem Stift, alle Pfeile sind bearbeitbar.

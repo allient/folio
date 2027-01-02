@@ -405,11 +405,12 @@ private fun MonthGrid(host: CalendarHost, chosen: Int, weeks: List<List<Int>>, c
     val shown = ((cell - 39.dp) / 18.dp).toInt().coerceAtLeast(1)
     WeekdayRow(host.words)
     val line = FolioColors.Hairline
-    BoxWithConstraints(Modifier.padding(top = 6.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(FolioColors.Surface)) {
+    // The whole has one height, which the weeks share to the pixel: what is under a month of five stays where it is in one of six.
+    BoxWithConstraints(Modifier.padding(top = 6.dp).fillMaxWidth().height(cell * weeks.size).clip(RoundedCornerShape(20.dp)).background(FolioColors.Surface)) {
     val ratio = cell / (maxWidth / 7)
     Column {
         weeks.forEachIndexed { index, week ->
-            Row(Modifier.fillMaxWidth().height(cell).drawBehind { if (index > 0) drawLine(line, Offset.Zero, Offset(size.width, 0f), 1.dp.toPx()) }) {
+            Row(Modifier.fillMaxWidth().weight(1f).drawBehind { if (index > 0) drawLine(line, Offset.Zero, Offset(size.width, 0f), 1.dp.toPx()) }) {
                 week.forEach { day ->
                     val lines = linesOf(day); val outside = CalendarDays.date(day).month != date.month; val on = day == chosen
                     val used = host.used(day)

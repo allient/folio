@@ -56,11 +56,11 @@ internal const val HideTools = "Hide tools"
  */
 internal fun initialToolbarTools(saved: Set<String>?, blocksAdded: Boolean, laserAdded: Boolean, pagesAdded: Boolean, studyAdded: Boolean = true,
                                  stampsAdded: Boolean = true, profession: String = Professions.UNSET, beautifyAdded: Boolean = true, hideAdded: Boolean = true, askAdded: Boolean = true): Set<String> {
-    if (saved == null) return Professions.toolbar(profession).toSet() + HideTools + "Ask"
+    if (saved == null) return Professions.toolbar(profession).toSet() + HideTools + (if (AssistantState.offered) setOf("Ask") else emptySet())
     return (if (blocksAdded) saved else saved + setOf("Table", "Stickers", "Sticky", "Ruler"))
         .let { if (laserAdded) it else it + "Laser" }.let { if (pagesAdded) it else it + "Pages" }
         .let { if (studyAdded) it else it + "Study" }.let { if (stampsAdded) it else it + "Stamps" }
-        .let { if (beautifyAdded) it else it + "Beautify" }.let { if (hideAdded) it else it + HideTools }.let { if (askAdded) it else it + "Ask" }
+        .let { if (beautifyAdded) it else it + "Beautify" }.let { if (hideAdded) it else it + HideTools }.let { if (askAdded || !AssistantState.offered) it else it + "Ask" }
 }
 
 internal fun readRailOrder(preferences: SharedPreferences): List<String> {

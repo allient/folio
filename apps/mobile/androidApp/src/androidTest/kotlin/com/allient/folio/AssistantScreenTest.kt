@@ -22,8 +22,8 @@ class AssistantScreenTest : WebPanelScreen() {
     private val before = kept.all.toMap()
     private val store = AssistantStore.get(context)
 
-    @Before fun connected() { editor.edit().putBoolean("chatTyping", true).commit(); instrumentation.runOnMainSync { store.save(AssistantSetup(AssistantService.Claude, "", "claude-opus-5-6"), "not-a-key") } }
-    @After fun putBack() { AssistantState.connection = ::AssistantHttp; instrumentation.runOnMainSync { store.forget() }; restore(kept, before) }
+    @Before fun connected() { AssistantState.offered = true; editor.edit().putBoolean("chatTyping", true).commit(); instrumentation.runOnMainSync { store.save(AssistantSetup(AssistantService.Claude, "", "claude-opus-5-6"), "not-a-key") } }
+    @After fun putBack() { AssistantState.offered = false; AssistantState.connection = ::AssistantHttp; instrumentation.runOnMainSync { store.forget() }; restore(kept, before) }
 
     // Before anything can be asked: no test may ever reach a real service.
     @Before fun offline() { AssistantState.connection = { FakeAssistant { _, _ -> "Nobody is there" } } }
@@ -32,6 +32,11 @@ class AssistantScreenTest : WebPanelScreen() {
     private fun ask(state: AssistantState, text: String) { instrumentation.runOnMainSync { state.ask(text) }; await("the answer") { state.working == null } }
     private fun saved(): Notebook { Thread.sleep(1500); return NotebookStorage(context).load().single { it.id == id } }
     private val page = NotebookPage(texts = listOf(InkText(text = "Water boils at 100 degrees", x = .1f, y = .1f, size = 20f), InkText(text = "Ice melts at 0", x = .1f, y = .2f, size = 20f)))
+
+    // Not in the releases yet: with a key saved there is still no way to it.
+    @Test fun nothingShowsWhileItIsNotOffered() { AssistantState.offered = false
+        notebook("Single", listOf(page)) { assertNull(node("rail-ask")); tap("rail-tools"); await("the tools") { node("more-tools") != null }; assertNull(node("all-ask")); assertNull(node("rail-ask")) }
+        assertFalse("Ask" in initialToolbarTools(null, true, true, true)); assertFalse("Ask" in initialToolbarTools(setOf("Pan"), true, true, true, askAdded = false)) }
 
     @Test fun itReadsErasesAndUndoes() = notebook("Single", listOf(page)) {
         val fake = FakeAssistant { _, results -> when (results.size) {

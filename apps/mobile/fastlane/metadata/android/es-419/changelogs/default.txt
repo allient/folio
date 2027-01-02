@@ -1,8 +1,6 @@
-Folio 1.1.0
-- Nuevo diseño: pestañas abajo, barras más cortas y lápices de verdad.
-- Libros: traduce pasajes, seis tipos de marcas, diccionario con tu vocabulario y páginas nítidas al ampliar.
-- Estudiar: tarjetas pendientes, tu libro y tu último lienzo en una lista.
-- Bloquea Folio, escanea papel, importa mazos de Anki.
-- Las copias continúan al salir de Folio.
-- Mantén el lápiz para todo tipo de flechas.
-- Corregido: parpadeo entre carpetas y huecos en curvas pequeñas.
+Folio 1.1.1
+- Calendario para escribir a mano: una página por día, eventos y recordatorios.
+- Cuadernos: endereza la letra, pliega notas, añade videos y GIF, herramientas arriba.
+- Libros: resaltador recto y páginas de PDF reordenadas.
+- Biblioteca: barra lateral, categorías y Liquid glass.
+- Corregido: el texto negro sigue negro bajo el resaltador, los ajustes funcionan con el lápiz, todas las flechas se editan.

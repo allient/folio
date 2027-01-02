@@ -668,11 +668,11 @@
     <string name="whats_new_title">Nouveautés</string>
     <string name="about_whats_new">Nouveautés de cette version</string>
     <string name="whats_new_close">Compris</string>
-    <string name="whats_new_look">Nouveau design : des onglets en bas, des barres plus courtes et vos stylos dessinés comme de vrais stylos.</string>
-    <string name="whats_new_reader">Dans les livres, traduisez un passage, marquez-le de six façons ou cherchez un mot et gardez-le dans votre vocabulaire.</string>
-    <string name="whats_new_study">Étudier réunit la suite dans une seule liste : cartes à revoir, livre en cours et dernier canevas.</string>
-    <string name="whats_new_lock">Verrouillez Folio avec votre empreinte, votre visage ou le verrouillage de l’écran : Préférences → Verrouiller Folio.</string>
-    <string name="whats_new_backup">Les sauvegardes ont leur onglet, et celle que vous lancez continue même si vous quittez Folio.</string>
+    <string name="whats_new_calendar">Un calendrier où écrire à la main : une page par jour, avec événements et rappels.</string>
+    <string name="whats_new_books">Dans les livres : surlignage droit, pages PDF dans l’ordre de votre choix et texte noir qui reste noir.</string>
+    <string name="whats_new_notes">Dans les cahiers : redressez votre écriture, pliez les notes adhésives, ajoutez des vidéos et placez tous les outils en haut.</string>
+    <string name="whats_new_study">Étudier : cachez les réponses, refaites une page et rassemblez vos erreurs.</string>
+    <string name="whats_new_library">Votre bibliothèque à votre façon : barre en bas ou latérale, mélangée ou par catégorie, dans le menu ⋮.</string>
     <string name="library_show_inside">Afficher le contenu de %1$s</string>
     <string name="library_hide_inside">Masquer le contenu de %1$s</string>
     <string name="library_column_size">Taille</string>

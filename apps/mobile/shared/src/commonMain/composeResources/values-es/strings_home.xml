@@ -643,11 +643,11 @@
     <string name="whats_new_title">Novedades</string>
     <string name="about_whats_new">Novedades de esta versión</string>
     <string name="whats_new_close">Entendido</string>
-    <string name="whats_new_look">Nuevo diseño: pestañas abajo, barras más cortas y tus lápices dibujados como lápices de verdad.</string>
-    <string name="whats_new_reader">En los libros, traduce un pasaje, márcalo con seis estilos o busca una palabra y guárdala en tu vocabulario.</string>
-    <string name="whats_new_study">Estudiar reúne en una lista lo que sigue: tarjetas pendientes, tu libro y tu último lienzo.</string>
-    <string name="whats_new_lock">Bloquea Folio con tu huella, tu rostro o el bloqueo de pantalla: Preferencias → Bloquear Folio.</string>
-    <string name="whats_new_backup">Copias tiene su propia pestaña, y la copia que inicias continúa aunque salgas de Folio.</string>
+    <string name="whats_new_calendar">Un calendario para escribir a mano: una página por día, con eventos y recordatorios.</string>
+    <string name="whats_new_books">En los libros: resaltado recto, páginas de PDF en el orden que elijas y texto negro que sigue negro.</string>
+    <string name="whats_new_notes">En los cuadernos: endereza tu letra, pliega notas adhesivas, añade vídeos y pon todas las herramientas arriba.</string>
+    <string name="whats_new_study">Estudiar: cubre las respuestas, resuelve una página otra vez y reúne tus errores.</string>
+    <string name="whats_new_library">Tu biblioteca, a tu manera: barra inferior o lateral, mezclada o por categorías, en el menú ⋮.</string>
     <string name="library_show_inside">Mostrar el contenido de %1$s</string>
     <string name="library_hide_inside">Ocultar el contenido de %1$s</string>
     <string name="library_column_size">Tamaño</string>
