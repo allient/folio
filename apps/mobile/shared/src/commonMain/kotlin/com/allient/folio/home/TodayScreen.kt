@@ -163,7 +163,7 @@ internal fun TodayScreen(
                 // The words start where the cards under them do.
                 FilterTabs(listOf("today" to stringResource(Res.string.study_today), "cards" to stringResource(Res.string.study_cards), "exams" to stringResource(Res.string.study_exams)),
                     place, { place = it }, Modifier.padding(start = pad - 14.dp, end = pad, top = if (LocalRail.current) 12.dp else 0.dp))
-                key(place) { Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(start = pad, end = pad, top = 16.dp, bottom = bottomSpace)) {
+                key(place) { Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(start = PageMargin, end = PageMargin, top = 16.dp, bottom = bottomSpace)) {
                     when (place) {
                         "cards" -> Column(Modifier.widthIn(max = 640.dp)) { Cards(host, thing) { picking = true } }
                         "exams" -> Column(Modifier.widthIn(max = 640.dp)) { Exams(exams, host.onReviewFolder, onMake = { pickingIn = it; picking = true }) { editing = it } }

@@ -117,6 +117,9 @@ internal fun PageMark(modifier: Modifier = Modifier) {
     else if (!LocalRail.current) FolioSymbol(modifier.size(width = 27.dp, height = 30.dp), LocalHomeStyle.current.accent)
 }
 
+/** The room at both sides of what is on a tab, the same on all of them: cards, panels and the days of the calendar. Titles stand a little further in. */
+internal val PageMargin = 16.dp
+
 /** The title of a page of the library, in one look and colour on all of them. */
 @Composable
 internal fun PageTitle(text: String, modifier: Modifier = Modifier, small: Boolean = false) = androidx.compose.material3.Text(text, modifier.semantics { heading() }, fontSize = if (small) 24.sp else 28.sp, lineHeight = 34.sp, letterSpacing = (-.5).sp,

@@ -642,7 +642,7 @@ fun NotebookHome(
                             val grid = !list
                             val table = tableColumns(maxWidth)
                             val compact = maxWidth < 480.dp
-                            val pad = if (!grid) (if (compact) 4.dp else 14.dp) else if (compact) 20.dp else 28.dp
+                            val pad = if (!grid && compact) 4.dp else PageMargin
                             val gap = if (!grid) 12.dp else if (compact) 18.dp else 20.dp
                             val cards = libraryGrid(maxWidth, rail || sidebar && window.width > window.height, tablet, 140.dp, pad, gap)
                             val columns = if (grid) cards.columns else 1

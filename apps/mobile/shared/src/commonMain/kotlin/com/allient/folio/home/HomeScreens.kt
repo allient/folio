@@ -261,7 +261,7 @@ internal fun PreferencesScreen(value: HomePreferences, onChange: (HomePreference
             PageMark(Modifier.padding(end = 12.dp))
             PageTitle(stringResource(Res.string.prefs_title))
         }
-        PageSheet { Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = bottomSpace), horizontalAlignment = Alignment.CenterHorizontally) {
+        PageSheet { Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = PageMargin).padding(bottom = bottomSpace), horizontalAlignment = Alignment.CenterHorizontally) {
             Column(Modifier.widthIn(max = 720.dp).fillMaxWidth()) {
                 PreferenceGroup(stringResource(Res.string.prefs_group_general)) {
                     val languages = listOf("" to stringResource(Res.string.pref_language_system)) + com.allient.folio.AppLanguages.supported.map { it.tag to it.nativeName }

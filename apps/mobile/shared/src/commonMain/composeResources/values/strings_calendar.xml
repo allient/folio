@@ -66,9 +66,9 @@
     <string name="calendar_events">Events</string>
     <string name="calendar_todo">To-do</string>
     <string name="calendar_activity">Activity</string>
-    <string name="calendar_add_todo">Add a to-do</string>
     <string name="calendar_edit_todo">Edit to-do</string>
     <string name="calendar_year_memos">All memos of %1$s</string>
+    <string name="calendar_memo">Memo</string>
     <string name="calendar_week_start">Start week on</string>
     <string name="calendar_week">Week</string>
     <string name="calendar_planned">Planned</string>

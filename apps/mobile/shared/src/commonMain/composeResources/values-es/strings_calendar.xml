@@ -66,9 +66,9 @@
     <string name="calendar_events">Eventos</string>
     <string name="calendar_todo">Tareas</string>
     <string name="calendar_activity">Actividad</string>
-    <string name="calendar_add_todo">Añadir una tarea</string>
     <string name="calendar_edit_todo">Editar tarea</string>
     <string name="calendar_year_memos">Todos los memos de %1$s</string>
+    <string name="calendar_memo">Memo</string>
     <string name="calendar_week_start">La semana empieza el</string>
     <string name="calendar_week">Semana</string>
     <string name="calendar_planned">Planeado</string>

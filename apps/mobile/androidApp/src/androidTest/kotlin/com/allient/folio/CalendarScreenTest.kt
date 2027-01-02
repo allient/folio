@@ -62,6 +62,8 @@ class CalendarScreenTest {
         fun look(node: AccessibilityNodeInfo?): AccessibilityNodeInfo? = if (node == null || test(node)) node else (0 until node.childCount).firstNotNullOfOrNull { look(node.getChild(it)) }
         // The tree as it is now: the one the framework keeps can miss what a tab just brought.
         if (android.os.Build.VERSION.SDK_INT >= 34) instrumentation.uiAutomation.clearCache()
+        // Before Android 14 the cache is emptied when the service's settings are set.
+        else instrumentation.uiAutomation.run { serviceInfo = serviceInfo }
         return look(instrumentation.uiAutomation.rootInActiveWindow)
     }
     private fun tag(tag: String) = find { it.viewIdResourceName == tag }
@@ -159,20 +161,29 @@ class CalendarScreenTest {
         assertEquals("the device's own", calendarWords(context, Locale.US).firstWeekday, calendarWords(context, Locale.US, com.allient.folio.home.WEEK_OF_DEVICE).firstWeekday)
     }
 
-    @Test fun whatIsToDoIsWrittenTickedAndNotLostWithItsDay() {
+    /** To-dos are written by hand on the day's page; those typed in an older version stay under the events. */
+    @Test fun aToDoTypedBeforeIsStillThereToTick() {
         notes = CalendarNotes.save(emptyList(), CalendarEvent("late", today - 3, "Pay the bill", todo = true), ::title)
         calendar {
-            tap("segment-todo"); await("what is late shows today") { text("Pay the bill") != null }
-            find { it.isEditable }!!.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, "Buy ink") })
-            tap("home-calendar-todo-add"); await("it is added") { events().any { it.title == "Buy ink" && it.todo && it.day == today } }
-            await("the line is free for the next one") { find { it.isEditable }?.text.isNullOrEmpty() || find { it.isEditable }?.text?.toString() == "Add a to-do" }
-            await("both are counted") { find { it.contentDescription?.toString() == "To-do 2" } != null }
-            tap("calendar-tick-0"); await("done, on the day it was") { events().single { it.id == "late" }.let { it.doneOn == today && it.day == today - 3 } }
-            await("one left, and the done one under it") { find { it.contentDescription?.toString() == "To-do 1" } != null }
-            // It is behind the bar until the page is pulled up.
-            drag("calendar-panel"); tap("calendar-tick-1"); await("taken back, it is due when it was") { events().single { it.id == "late" }.let { !it.done && it.day == today - 3 } }
-            tap("calendar-day-${today + 1}"); await("nothing there") { text("Buy ink") == null }
-            tap("calendar-day-$today"); tap("segment-events"); await("not an event") { text("Buy ink") == null }
+            await("what is late shows today") { text("Pay the bill") != null }
+            assertNull("no list of its own", tag("segment-todo")); assertNull("nothing to type in", find { it.isEditable })
+            await("it is counted") { find { it.contentDescription?.toString() == "Events 1" } != null }
+            fun tick(what: String, done: () -> Boolean) { repeat(3) { if (tag("calendar-tick-0") == null) drag("calendar-panel") }; tap("calendar-tick-0"); await(what, done) }
+            tick("done, on the day it was") { events().single().let { it.doneOn == today && it.day == today - 3 } }
+            await("none left") { find { it.contentDescription?.toString() == "Events" } != null }
+            tick("taken back, it is due when it was") { events().single().let { !it.done && it.day == today - 3 } }
+            tap("calendar-day-${today + 1}"); await("nothing there") { text("Pay the bill") == null }
+        }
+    }
+
+    @Test fun theMemoWrittenOnADayIsAmongWhatWasDone() {
+        notes = CalendarNotes.openDay(emptyList(), today, ::title).first; val page = notes.single().pages.single { it.day == today }.id
+        memo = true
+        calendar {
+            tap("segment-activity"); await("an empty page is nothing done") { text("Nothing on this day yet.") != null }; assertNull(tag("calendar-memo-done"))
+            notes = notes.map { note -> note.copy(pages = note.pages.map { if (it.id == page) it.copy(strokes = listOf(InkStroke("Pen", 0, 2f, listOf(InkPoint(.1f, .1f, .5f), InkPoint(.3f, .1f, .5f))))) else it }) }
+            await("the memo at once") { tag("calendar-memo-done") != null && find { it.contentDescription?.toString() == "Activity 1" } != null }
+            tap("calendar-memo-done"); await("its page") { opened == page }
         }
     }
 

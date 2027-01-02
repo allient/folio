@@ -121,7 +121,7 @@ fun BackupSettingsScreen(state: BackupSettingsUi, onBack: (() -> Unit)?, onEnabl
             }
             HorizontalDivider(color = HomeHairline)
         }
-        PageSheet { Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = bottomSpace),
+        PageSheet { Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = PageMargin).padding(bottom = bottomSpace),
             horizontalAlignment = Alignment.CenterHorizontally) {
             Column(Modifier.widthIn(max = 720.dp).fillMaxWidth()) {
                 BackupStatusPanel(state, busy, onBackUpNow)

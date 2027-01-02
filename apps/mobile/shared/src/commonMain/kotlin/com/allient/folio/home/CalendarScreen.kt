@@ -19,10 +19,6 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.runtime.saveable.listSaver
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -169,7 +165,8 @@ internal class DayLine(val title: String, val event: CalendarEvent?, val outside
  */
 @Composable
 internal fun CalendarScreen(host: CalendarHost, folders: List<NoteFolder>, bottomSpace: Dp, newEvent: Boolean = false, onNewEventShown: () -> Unit = {}, onExam: (Map<String, Int>) -> Unit = {}) {
-    val panel = rememberSaveable(saver = PanelState.Saver) { PanelState() }
+    // Kept from day to day, so going from one to another compares like with like, and when the layout changes.
+    val panel = rememberSaveable { mutableStateOf("events") }
     var viewId by rememberSaveable { mutableStateOf(CalendarView.Month.id) }
     var day by rememberSaveable { mutableStateOf(host.today) }
     // An event being made ("new") or changed (its id).
@@ -254,12 +251,12 @@ internal fun CalendarScreen(host: CalendarHost, folders: List<NoteFolder>, botto
                     detectHorizontalDragGestures(onDragStart = { pulled = 0f }, onDragEnd = { if (pulled > 56.dp.toPx()) turn(-1) else if (pulled < -56.dp.toPx()) turn(1) }) { _, by -> pulled += by }
                 }) {
                     when (view) {
-                        CalendarView.Year -> YearView(host, date.year, pad, bottomSpace, exams) { open(it, CalendarView.Month) }
-                        CalendarView.Month -> MonthView(host, day, pad, bottomSpace, inPlace, linesOf, onEvent = { editing = it.id }, onAdd = { editing = "new" }, state = panel, onTurn = ::move) { open(it, CalendarView.Month) }
+                        CalendarView.Year -> YearView(host, date.year, PageMargin, bottomSpace, exams) { open(it, CalendarView.Month) }
+                        CalendarView.Month -> MonthView(host, day, PageMargin, bottomSpace, inPlace, linesOf, onEvent = { editing = it.id }, onAdd = { editing = "new" }, tab = panel, onTurn = ::move) { open(it, CalendarView.Month) }
                         CalendarView.Week, CalendarView.Day -> key(view) {
                             val hours: @Composable (Modifier) -> Unit = { HoursView(host, if (view == CalendarView.Day) listOf(day) else CalendarDays.weekStart(day, words.firstWeekday).let { first -> (first..first + 6).toList() }, linesOf, inPlace, it,
                                 onEvent = { event -> editing = event.id }, onAdd = { on, at -> day = on; hour = host.written?.invoke(on, at)?.minute ?: if (at < 0) at else at / 30 * 30; tapped = at; editing = "new" }, onMove = ::shift) { on -> open(on, CalendarView.Day) } }
-                            DayByHours(host, day, view == CalendarView.Day, pad, bottomSpace, inPlace, { DayPanel(host, day, linesOf(day), true, { event -> editing = event.id }, { editing = "new" }, panel, it) }, hours)
+                            DayByHours(host, day, view == CalendarView.Day, if (wide) PageMargin else 8.dp, bottomSpace, inPlace, { DayPanel(host, day, linesOf(day), true, { event -> editing = event.id }, { editing = "new" }, panel, it) }, hours)
                         }
                     }
                 }
@@ -364,14 +361,13 @@ private fun CalendarHost.written(day: Int) = pages[day].orEmpty().any { it.writt
 
 /** The month, and what is on the chosen day under it or, with room, beside it. */
 @Composable
-private fun MonthView(host: CalendarHost, day: Int, pad: Dp, bottomSpace: Dp, inPlace: Boolean, linesOf: @Composable (Int) -> List<DayLine>, onEvent: (CalendarEvent) -> Unit, onAdd: () -> Unit, state: PanelState, onTurn: (Int) -> Unit, onDay: (Int) -> Unit) = BoxWithConstraints(Modifier.fillMaxSize()) {
+private fun MonthView(host: CalendarHost, day: Int, pad: Dp, bottomSpace: Dp, inPlace: Boolean, linesOf: @Composable (Int) -> List<DayLine>, onEvent: (CalendarEvent) -> Unit, onAdd: () -> Unit, tab: MutableState<String>, onTurn: (Int) -> Unit, onDay: (Int) -> Unit) = BoxWithConstraints(Modifier.fillMaxSize()) {
     val beside = maxWidth >= 840.dp
     val side = if (maxWidth >= 600.dp) pad else 8.dp
     val room = maxHeight - bottomSpace - 28.dp
     val titles = maxWidth / 7 >= 72.dp
-    val keyboard = with(LocalDensity.current) { WindowInsets.ime.getBottom(this).toDp() }
     val memo = host.memo?.takeIf { inPlace }; val wide = maxWidth
-    val panel: @Composable (Modifier) -> Unit = { DayPanel(host, day, linesOf(day), memo != null, onEvent, onAdd, state, it) }
+    val panel: @Composable (Modifier) -> Unit = { DayPanel(host, day, linesOf(day), memo != null, onEvent, onAdd, tab, it) }
     val heading: @Composable () -> Unit = { Text(host.words.fullDay(day), Modifier.padding(top = 12.dp, bottom = 10.dp).semantics { heading() }.testTag("calendar-day-heading"), fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold, color = FolioColors.Ink) }
     // No week that is all of the next month: the others have its room, to write in.
     val weeks = CalendarDays.date(day).let { of -> CalendarDays.monthGrid(of.year, of.month, host.words.firstWeekday).filter { week -> week.any { CalendarDays.date(it).month == of.month } } }
@@ -383,14 +379,13 @@ private fun MonthView(host: CalendarHost, day: Int, pad: Dp, bottomSpace: Dp, in
         else Column(Modifier.width(320.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(bottom = bottomSpace)) { heading(); panel(Modifier.fillMaxWidth()); WriteRow(host, day) }
     }
     // As a paper planner: the month above, and under it what was done that day beside the place to write.
-    else if (memo != null) Column(Modifier.fillMaxSize().padding(start = side, end = side, bottom = maxOf(bottomSpace - 16.dp, keyboard + 8.dp))) {
-        // The month makes way while a to-do is typed, so the list is not under the keyboard.
+    else if (memo != null) Column(Modifier.fillMaxSize().padding(start = side, end = side, bottom = bottomSpace - 16.dp)) {
         // It is as tall in every month, so what is under it stays where it is.
-        if (!(state.typing && keyboard > 120.dp)) MonthGrid(host, day, weeks, (room * .4f).coerceIn(350.dp, 520.dp) / weeks.size, titles, linesOf, onTurn, onDay)
+        MonthGrid(host, day, weeks, (room * .4f).coerceIn(350.dp, 520.dp) / weeks.size, titles, linesOf, onTurn, onDay)
         heading()
         DayAndMemo(memo, day, false, Modifier.weight(1f), panel)
     }
-    else Column(Modifier.fillMaxSize().padding(bottom = if (state.typing) keyboard else 0.dp).verticalScroll(rememberScrollState()).padding(start = side, end = side, bottom = bottomSpace)) {
+    else Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = side, end = side, bottom = bottomSpace)) {
         // Always six weeks, so the day below stays where it is from month to month.
         MonthGrid(host, day, CalendarDays.date(day).let { CalendarDays.monthGrid(it.year, it.month, host.words.firstWeekday) }, if (titles) (room * .12f).coerceIn(80.dp, 100.dp) else 54.dp, titles, linesOf, null, onDay)
         Column(Modifier.fillMaxWidth().padding(start = pad - side, end = pad - side)) { heading(); panel(Modifier.fillMaxWidth()); WriteRow(host, day) }
@@ -469,30 +464,20 @@ private fun Chip(line: DayLine, faint: Boolean) = if (line.outside != null) Row(
 } else Text(line.title, Modifier.padding(bottom = 2.dp).fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(LocalHomeStyle.current.soft.copy(alpha = if (faint) .5f else 1f)).padding(horizontal = 5.dp, vertical = 1.dp),
     fontSize = 11.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium, color = LocalHomeStyle.current.title.copy(alpha = if (faint) .6f else 1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
 
-/** What the panel of the day shows, kept from day to day (so going from one to another compares like with like) and when the layout changes. */
-private class PanelState(tab: String = "events", words: String = "") {
-    var tab by mutableStateOf(tab)
-    /** A to-do half written. */
-    var words by mutableStateOf(words)
-    var typing by mutableStateOf(false)
-    companion object { val Saver = listSaver<PanelState, String>({ listOf(it.tab, it.words) }, { PanelState(it[0], it[1]) }) }
-}
-
-/** The chosen day beside or under its month: what happens, what is to do and what was done there, one at a time. */
+/** The chosen day beside or under its month: what happens and what was done there, one at a time. What is to do is written by hand on its page. */
 @Composable
-private fun DayPanel(host: CalendarHost, day: Int, lines: List<DayLine>, memo: Boolean, onEvent: (CalendarEvent) -> Unit, onAdd: () -> Unit, state: PanelState, modifier: Modifier) = Column(modifier.clip(RoundedCornerShape(20.dp)).background(FolioColors.Surface).border(1.dp, FolioColors.Hairline, RoundedCornerShape(20.dp)).testTag("calendar-panel")) {
+private fun DayPanel(host: CalendarHost, day: Int, lines: List<DayLine>, memo: Boolean, onEvent: (CalendarEvent) -> Unit, onAdd: () -> Unit, tab: MutableState<String>, modifier: Modifier) = Column(modifier.clip(RoundedCornerShape(20.dp)).background(FolioColors.Surface).border(1.dp, FolioColors.Hairline, RoundedCornerShape(20.dp)).testTag("calendar-panel")) {
     val happening = lines.filter { it.event?.todo != true }; val todos = remember(host.events, day, host.today) { CalendarNotes.todos(host.events, day, host.today) }
     val pages = host.pages[day].orEmpty().count { !it.own }
     fun counted(name: String, count: Int) = if (count == 0) name else "$name $count"
-    FilterTabs(listOf("events" to counted(stringResource(Res.string.calendar_events), happening.size + pages), "todo" to counted(stringResource(Res.string.calendar_todo), todos.count { !it.done }),
-        "activity" to counted(stringResource(Res.string.calendar_activity), host.notes[day].orEmpty().size + host.books[day].orEmpty().size)), state.tab, { state.tab = it }, Modifier.height(52.dp).padding(start = 2.dp))
+    FilterTabs(listOf("events" to counted(stringResource(Res.string.calendar_events), happening.size + pages + todos.count { !it.done }),
+        "activity" to counted(stringResource(Res.string.calendar_activity), host.notes[day].orEmpty().size + host.books[day].orEmpty().size + (if (host.memoOf(day) != null) 1 else 0))), tab.value, { tab.value = it }, Modifier.height(52.dp).padding(start = 2.dp))
     HorizontalDivider(color = FolioColors.Hairline)
     // With the memo beside it the card has a height of its own and its list goes on in it; another day's list starts at its top.
-    val list = rememberSaveable(day, state.tab, saver = ScrollState.Saver) { ScrollState(0) }
-    Column(if (memo) Modifier.fillMaxSize().verticalScroll(list) else Modifier.fillMaxWidth()) { when (state.tab) {
-        "todo" -> DayTodos(host, day, todos, state, onEvent)
+    val list = rememberSaveable(day, tab.value, saver = ScrollState.Saver) { ScrollState(0) }
+    Column(if (memo) Modifier.fillMaxSize().verticalScroll(list) else Modifier.fillMaxWidth()) { when (tab.value) {
         "activity" -> DayWork(host, day)
-        else -> DayEvents(host, day, happening, onAdd, onEvent)
+        else -> { DayEvents(host, day, happening, onAdd, onEvent); DayTodos(host, todos, onEvent) }
     } }
 }
 
@@ -539,26 +524,14 @@ private fun BlockedNotice(host: CalendarHost) {
     }
 }
 
-/** What is to do, to tick off, and a line to write the next one: Done on the keyboard adds it and waits for another. */
+/** The to-dos typed before the calendar left them to the pen: still there to tick off, change or delete, and no way to type another. */
 @Composable
-private fun DayTodos(host: CalendarHost, day: Int, todos: List<CalendarEvent>, state: PanelState, onEvent: (CalendarEvent) -> Unit) = Column(Modifier.padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-    val style = LocalHomeStyle.current; val count = todos.size + 1
-    val words = state.words
-    DisposableEffect(Unit) { onDispose { state.typing = false } }
-    fun add() { if (words.isNotBlank()) { val typed = TypedTime.read(words, host.words.clock24); host.onSave(CalendarEvent(day = day, title = typed?.title ?: words.trim(), minute = typed?.minute ?: -1, todo = true)); state.words = "" } }
-    // The line to write stands first, where it does not move as the list grows.
-    Row(Modifier.fillMaxWidth().clip(grouped(0, count)).background(FolioColors.Surface).heightIn(min = 52.dp).padding(start = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-        HomeSymbol(Symbol.Plus, Modifier.size(20.dp), tint = style.title)
-        val hint = stringResource(Res.string.calendar_add_todo)
-        BasicTextField(words, { state.words = it.replace('\n', ' ').take(CalendarEvent.MAX_TITLE) }, Modifier.weight(1f).padding(horizontal = 14.dp, vertical = 14.dp).onFocusChanged { state.typing = it.isFocused }.testTag("calendar-todo-new").semantics { contentDescription = hint }, singleLine = true,
-            textStyle = LocalTextStyle.current.copy(fontSize = 16.sp, lineHeight = 21.sp, color = FolioColors.Ink), cursorBrush = SolidColor(style.accent),
-            keyboardOptions = KeyboardOptions(KeyboardCapitalization.Sentences, imeAction = ImeAction.Done), keyboardActions = KeyboardActions { add() }) { field ->
-            Box { if (words.isEmpty()) Text(hint, fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold, color = style.title, maxLines = 1, overflow = TextOverflow.Ellipsis); field() }
-        }
-        if (words.isNotBlank()) HomeIconButton(Symbol.Check, hint, true, ::add, tag = "calendar-todo-add")
-    }
+private fun DayTodos(host: CalendarHost, todos: List<CalendarEvent>, onEvent: (CalendarEvent) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    if (todos.isEmpty()) return@Column
+    val style = LocalHomeStyle.current; val count = todos.size
+    Text(stringResource(Res.string.calendar_todo), Modifier.padding(start = 16.dp, top = 12.dp, bottom = 2.dp).semantics { heading() }, fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold, color = FolioColors.Muted)
     todos.forEachIndexed { index, todo -> key(todo.id) {
-        Row(Modifier.fillMaxWidth().clip(grouped(index + 1, count)).background(FolioColors.Surface).heightIn(min = 52.dp).padding(start = 2.dp, end = 14.dp).testTag("calendar-todo-$index"), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().clip(grouped(index, count)).background(FolioColors.Surface).heightIn(min = 52.dp).padding(start = 2.dp, end = 14.dp).testTag("calendar-todo-$index"), verticalAlignment = Alignment.CenterVertically) {
             Checkbox(todo.done, { host.onSave(CalendarNotes.ticked(todo, it, host.today)) }, Modifier.testTag("calendar-tick-$index").semantics { contentDescription = todo.title })
             Column(Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button) { onEvent(todo) }.heightIn(min = 48.dp).padding(vertical = 6.dp).testTag("calendar-todo-open-$index"), verticalArrangement = Arrangement.Center) {
                 Text(todo.title, fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.Medium, color = if (todo.done) FolioColors.Muted else FolioColors.Ink, textDecoration = if (todo.done) TextDecoration.LineThrough else null, maxLines = 3, overflow = TextOverflow.Ellipsis)
@@ -572,11 +545,17 @@ private fun DayTodos(host: CalendarHost, day: Int, todos: List<CalendarEvent>, s
     if (todos.any { it.remind >= 0 && !it.done }) BlockedNotice(host)
 }
 
-/** The notes worked on and the books read that day. */
+/** The page of [day] once something is on it. */
+private fun CalendarHost.memoOf(day: Int) = pages[day].orEmpty().firstOrNull { it.own && it.written }
+
+/** The memo written, the notes worked on and the books read that day. */
 @Composable
 private fun DayWork(host: CalendarHost, day: Int) {
     val notes = host.notes[day].orEmpty(); val books = host.books[day].orEmpty()
-    if (notes.isEmpty() && books.isEmpty()) Text(stringResource(Res.string.calendar_nothing), Modifier.padding(16.dp), fontSize = 15.sp, lineHeight = 21.sp, color = FolioColors.Muted)
+    val memo = host.memoOf(day)
+    if (notes.isEmpty() && books.isEmpty() && memo == null) Text(stringResource(Res.string.calendar_nothing), Modifier.padding(16.dp), fontSize = 15.sp, lineHeight = 21.sp, color = FolioColors.Muted)
+    // The day is the heading over the panel, so the page says only what it is.
+    if (memo != null) Box(Modifier.padding(top = 6.dp)) { WorkRow(stringResource(Res.string.calendar_memo), emptyList(), grouped(0, 1), "calendar-memo-done", { host.onOpenPage(memo) }) { Sheet(host, memo, Modifier.width(30.dp)) } }
     WorkList(stringResource(Res.string.calendar_notes), notes) { note, shape -> NoteRow(host, note, shape) }
     WorkList(stringResource(Res.string.calendar_books), books) { book, shape ->
         val minutes = (book.millis / 60_000).toInt().coerceAtLeast(1)
@@ -627,7 +606,7 @@ private fun WorkRow(title: String, details: List<String>, shape: RoundedCornerSh
         picture()
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
             Text(title, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium, color = FolioColors.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(details.filter { it.isNotEmpty() }.joinToString(" · "), fontSize = 13.sp, lineHeight = 18.sp, color = FolioColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (details.isNotEmpty()) Text(details.filter { it.isNotEmpty() }.joinToString(" · "), fontSize = 13.sp, lineHeight = 18.sp, color = FolioColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 

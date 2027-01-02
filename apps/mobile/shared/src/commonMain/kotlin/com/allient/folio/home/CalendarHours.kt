@@ -91,7 +91,7 @@ internal fun DayByHours(host: CalendarHost, day: Int, one: Boolean, pad: Dp, bot
             else Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { memo(day, Modifier.fillMaxWidth().height(page)); panel(Modifier.fillMaxWidth().weight(1f)) }
         }
     }
-    else Column(Modifier.fillMaxSize().padding(start = if (pad > 16.dp) pad else 8.dp, end = if (pad > 16.dp) pad else 8.dp, bottom = bottomSpace - 16.dp)) {
+    else Column(Modifier.fillMaxSize().padding(start = pad, end = pad, bottom = bottomSpace - 16.dp)) {
         hours(Modifier.weight(1f).fillMaxWidth())
         if (one) WriteRow(host, day)
     }
